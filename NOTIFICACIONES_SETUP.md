@@ -1,5 +1,7 @@
 # Avisos por mail de vencimientos (Vercel Cron + Resend)
 
+> **Desactivado (dic 2026):** el mail diario de vencimientos se apagó para ahorrar envíos de Resend. Los avisos siguen en la campanita y el dashboard del panel. Para reactivarlo hay que restaurar `app/api/cron/vencimientos/route.ts` y su entrada en `vercel.json`.
+
 Una vez al día, Vercel ejecuta `/api/cron/vencimientos`, que lee Firestore y manda un mail a los 3 socios con lo que vence pronto (servidores, gastos internos y cobros de clientes). No requiere plan pago de Firebase.
 
 ## 1. Cuenta Resend
