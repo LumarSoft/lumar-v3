@@ -44,7 +44,7 @@ import {
   isRecurrente,
   monthKey,
   nextPeriodo,
-  periodoDate,
+  periodoDueDate,
 } from "@/lib/admin/cobros";
 import {
   formatARS,
@@ -192,10 +192,10 @@ export function CobrosView() {
     const cobradoMes = instancias
       .filter((c) => String(c.periodoPagado ?? "") === currentMk)
       .reduce((a, c) => a + toNum(c.monto), 0);
-    // Por cobrar = recurrentes cuyo período pendiente es este mes o anterior
-    // (o sea, todavía no se cobraron) + puntuales no cobrados.
+    // Por cobrar = recurrentes cuyo período pendiente ya se cobra este mes o antes
+    // (mes vencido: noviembre se cobra en diciembre) + puntuales no cobrados.
     const porCobrarRec = recurrentes
-      .filter((c) => cobroPeriodo(c) <= currentMk)
+      .filter((c) => nextPeriodo(cobroPeriodo(c)) <= currentMk)
       .reduce((a, c) => a + toNum(c.monto), 0);
     const porCobrarPunt = puntuales
       .filter((c) => c.estado !== "Cobrar" && c.estado !== "Cobrado")
@@ -283,7 +283,7 @@ export function CobrosView() {
         cliente: row.cliente ?? null,
         monto: row.monto ?? null,
         estado: "Cobrar",
-        vencimiento: periodoDate(periodo, dia),
+        vencimiento: periodoDueDate(periodo, dia),
         periodoPagado: periodo,
         fechaCobro: hoyISO(),
         metodo: row.metodo ?? null,
@@ -292,15 +292,6 @@ export function CobrosView() {
       toast.success(
         `Cobrado ${labelMes(periodo)}. Próximo: ${labelMes(nextPeriodo(periodo))}.`,
       );
-      const cli = clientes.data.find((c) => c.cliente === row.cliente);
-      if (cli?.proximaRevision) {
-        const d = daysUntil(String(cli.proximaRevision));
-        if (d !== null && d <= 0) {
-          toast.warning(
-            `Revisá el monto de ${String(row.cliente)} por inflación — puede corresponder aumento.`,
-          );
-        }
-      }
     } catch {
       toast.error("No se pudo registrar el cobro");
     }
@@ -402,10 +393,12 @@ export function CobrosView() {
           <div className="grid gap-3 lg:grid-cols-2">
             {recurrentes.map((row) => {
               const periodo = cobroPeriodo(row);
-              const overdue = periodo < currentMk;
-              const dueBadge = dueInfo(
-                periodoDate(periodo, Number(row.diaCobro) || 1),
+              const dueDate = periodoDueDate(
+                periodo,
+                Number(row.diaCobro) || 1,
               );
+              const overdue = (daysUntil(dueDate) ?? 0) < 0;
+              const dueBadge = dueInfo(dueDate);
               const cobrosDelCliente = instancias.filter(
                 (c) => c.cliente === row.cliente,
               ).length;

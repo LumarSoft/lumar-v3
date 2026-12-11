@@ -19,7 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCollection } from "@/lib/admin/use-collection";
-import { cobroPeriodo, isRecurrente } from "@/lib/admin/cobros";
+import { cobroPeriodo, isRecurrente, nextPeriodo } from "@/lib/admin/cobros";
 import { formatARS, formatDate, parseLocalDate } from "@/lib/admin/format";
 import { useNotificationsContext } from "@/lib/admin/notifications-context";
 import { ensureNotification } from "@/lib/admin/use-notifications";
@@ -118,14 +118,15 @@ export function PaymentsCalendar() {
     };
 
     // Cobros: puntuales/instancias por vencimiento; recurrente activo por día de cobro
-    // (solo desde su período en adelante, para no duplicar con los pagos ya registrados).
+    // (mes vencido: desde el mes siguiente a su período pendiente, para no duplicar
+    // con los pagos ya registrados).
     const viewMk = `${year}-${String(month + 1).padStart(2, "0")}`;
     for (const c of cobros.data) {
       let day = dayInView(c.vencimiento);
       if (!day && isRecurrente(c)) {
         const dc = Number(c.diaCobro);
-        const periodoMk = cobroPeriodo(c);
-        if (Number.isFinite(dc) && dc >= 1 && dc <= 31 && viewMk >= periodoMk) {
+        const dueMk = nextPeriodo(cobroPeriodo(c));
+        if (Number.isFinite(dc) && dc >= 1 && dc <= 31 && viewMk >= dueMk) {
           day = Math.min(dc, daysInMonth);
         }
       }

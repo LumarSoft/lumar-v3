@@ -27,6 +27,7 @@ import {
   cobroPaidForMonth,
   cobroPeriodo,
   isRecurrente,
+  nextPeriodo,
 } from "@/lib/admin/cobros";
 import { OPTION_COLOR_CLASSES } from "@/lib/admin/colors";
 import { MEMBERS } from "@/lib/admin/members";
@@ -179,7 +180,7 @@ export default function DashboardPage() {
             ? "vence hoy"
             : `vence en ${days} día(s)`;
       const key = isRecurrente(c)
-        ? `cobro_${c.id}_${cobroPeriodo(c)}`
+        ? `cobro_${c.id}_${cobroPeriodo(c)}_${due}`
         : `cobro_${c.id}`;
       ensureNotification(key, existingIds, {
         tipo: "cobro",
@@ -190,48 +191,6 @@ export default function DashboardPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cobros.loading, cobros.data]);
-
-  // Revisión de monto por inflación (cada cliente tiene su próxima revisión).
-  useEffect(() => {
-    if (clientes.loading) return;
-    for (const c of clientes.data) {
-      if (!c.proximaRevision) continue;
-      const days = daysUntil(String(c.proximaRevision));
-      if (days === null || days > 7) continue;
-      ensureNotification(`revision_${c.id}_${c.proximaRevision}`, existingIds, {
-        tipo: "revision",
-        titulo: `Revisar monto — ${String(c.cliente ?? "")}`,
-        cuerpo:
-          days < 0
-            ? `La revisión venció hace ${Math.abs(days)} día(s). Actualizá por inflación y agendá la próxima (+3 meses).`
-            : `Toca revisar el monto por inflación ${days === 0 ? "hoy" : `en ${days} día(s)`}.`,
-        href: "/admin/clientes",
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientes.loading, clientes.data]);
-
-  // Check-in del día: si pasaron las 20hs y alguien no cargó, avisar (una vez por día).
-  useEffect(() => {
-    if (checkins.loading) return;
-    if (new Date().getHours() < 20) return;
-    const today = todayStr();
-    const hechos = new Set(
-      checkins.data
-        .filter((c) => c.fecha === today)
-        .map((c) => String(c.miembro)),
-    );
-    for (const m of MEMBERS) {
-      if (hechos.has(m.name)) continue;
-      ensureNotification(`checkin_${today}_${m.name}`, existingIds, {
-        tipo: "checkin",
-        titulo: `Falta el check-in de ${m.name}`,
-        cuerpo: `Son más de las 20hs y ${m.name} todavía no registró su actividad de hoy.`,
-        href: "/admin/actividad",
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkins.loading, checkins.data]);
 
   const stats = useMemo(() => {
     const { year, month } = selected;
@@ -253,10 +212,11 @@ export default function DashboardPage() {
         (c) => inMonth(c.vencimiento, year, month) && cobroPaidForMonth(c),
       )
       .reduce((a, c) => a + toNum(c.monto), 0);
-    // Por cobrar = la recurrente activa cuyo período es este mes + puntuales pendientes del mes.
+    // Por cobrar = la recurrente activa que se cobra este mes (mes vencido: su
+    // período es el mes anterior) + puntuales pendientes del mes.
     const porCobrarMes = cobros.data.filter((c) =>
       isRecurrente(c)
-        ? cobroPeriodo(c) === mk
+        ? nextPeriodo(cobroPeriodo(c)) === mk
         : inMonth(c.vencimiento, year, month) && !cobroPaidForMonth(c),
     );
     const sumPorCobrar = porCobrarMes.reduce((a, c) => a + toNum(c.monto), 0);
@@ -283,18 +243,6 @@ export default function DashboardPage() {
       .sort((a, b) => a._days - b._days)
       .slice(0, 6);
 
-    const revisiones = clientes.data
-      .filter((c) => c.proximaRevision)
-      .map((c) => ({
-        id: String(c.id),
-        cliente: c.cliente,
-        proximaRevision: c.proximaRevision,
-        _days: daysUntil(String(c.proximaRevision)) ?? 9999,
-      }))
-      .filter((c) => c._days <= 30)
-      .sort((a, b) => a._days - b._days)
-      .slice(0, 6);
-
     const today = todayStr();
     const checkedInToday = new Set(
       checkins.data
@@ -314,7 +262,6 @@ export default function DashboardPage() {
       gastoMes,
       tareasAbiertas,
       proximosVtos,
-      revisiones,
       checkedInToday,
     };
   }, [
@@ -420,54 +367,8 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
 
-      {/* Revisiones + cobros del mes */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="border-border/60">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
-            <CardTitle className="text-base">
-              Revisiones de monto (inflación)
-            </CardTitle>
-            <Link
-              href="/admin/clientes"
-              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-            >
-              Ver <ArrowRight className="size-3" />
-            </Link>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {stats.revisiones.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Nada que revisar en los próximos 30 días.
-              </p>
-            ) : (
-              stats.revisiones.map((c) => {
-                const di = dueInfo(String(c.proximaRevision));
-                return (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/40 px-3 py-2"
-                  >
-                    <span className="truncate text-sm">
-                      {String(c.cliente)}
-                    </span>
-                    {di ? (
-                      <Badge
-                        variant="outline"
-                        className={cn(
-                          "shrink-0 border",
-                          OPTION_COLOR_CLASSES[di.color],
-                        )}
-                      >
-                        {di.label}
-                      </Badge>
-                    ) : null}
-                  </div>
-                );
-              })
-            )}
-          </CardContent>
-        </Card>
-
+      {/* Próximos vencimientos */}
+      <div className="grid gap-4">
         <Card className="border-border/60">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <CardTitle className="text-base">Próximos vencimientos</CardTitle>

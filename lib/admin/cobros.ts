@@ -36,19 +36,28 @@ export function periodoDate(periodo: string, day: number): string {
 }
 
 /**
+ * Fecha en que vence el cobro de un período recurrente.
+ * Se cobra "mes vencido": el período noviembre se cobra el día de cobro de diciembre.
+ */
+export function periodoDueDate(periodo: string, day: number): string {
+  return periodoDate(nextPeriodo(periodo), day);
+}
+
+/**
  * Fecha efectiva de un cobro:
+ * - Recurrente activo: el día de cobro del mes siguiente a su período pendiente
+ *   (o la próxima ocurrencia si no tiene período).
  * - Puntual o instancia: su vencimiento.
- * - Recurrente activo: el día de cobro dentro de su período (o la próxima ocurrencia si no tiene período).
  */
 export function cobroDueDate(c: Record<string, unknown>): string {
-  if (c.vencimiento) return String(c.vencimiento);
   if (isRecurrente(c)) {
     const day = Number(c.diaCobro);
     if (!(Number.isFinite(day) && day >= 1 && day <= 31)) return "";
     return c.periodo
-      ? periodoDate(String(c.periodo), day)
+      ? periodoDueDate(String(c.periodo), day)
       : nextMonthlyDate(day);
   }
+  if (c.vencimiento) return String(c.vencimiento);
   return "";
 }
 
