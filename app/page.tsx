@@ -3,6 +3,7 @@ import { archivo, jetbrains } from "@/components/site/fonts";
 import { Reveals, SiteMotion } from "@/components/site/motion";
 import { MotionFlag, Nav } from "@/components/site/nav";
 import { Story } from "@/components/site/story";
+import { Tracking } from "@/components/site/tracking";
 import { Services } from "@/components/site/services";
 import {
   Contact,
@@ -40,6 +41,7 @@ export default function Home() {
         <Footer />
         <FloatingWhatsApp />
         <Reveals />
+        <Tracking />
       </SiteMotion>
     </div>
   );

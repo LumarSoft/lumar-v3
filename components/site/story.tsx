@@ -6,6 +6,7 @@ import { CASES, HERO, STORY, TEAM, type CaseStudy } from "@/lib/site-content";
 import { whatsappUrl } from "@/lib/site";
 import { Arrow, CtaLink } from "./bits";
 import { Detail } from "./portfolio";
+import { trackEvent } from "./tracking";
 import { MOTION_OK } from "./motion";
 
 /**
@@ -43,6 +44,10 @@ export function Story() {
   }, []);
 
   const current = CASES[shot] ?? CASES[0];
+  const openCase = (item: CaseStudy) => {
+    trackEvent("caso", item.id);
+    setOpen(item);
+  };
 
   return (
     <>
@@ -75,7 +80,11 @@ export function Story() {
               <p className="max-w-lg text-base leading-relaxed text-[var(--mute)] md:text-xl">
                 {HERO.sub}
               </p>
-              <CtaLink href={whatsappUrl()} className="mt-7">
+              <CtaLink
+                href={whatsappUrl()}
+                className="mt-7"
+                track="hero-whatsapp"
+              >
                 {HERO.cta}
               </CtaLink>
             </div>
@@ -127,7 +136,7 @@ export function Story() {
                   <button
                     type="button"
                     className="btn mt-5 !h-12"
-                    onClick={() => setOpen(current)}
+                    onClick={() => openCase(current)}
                   >
                     Ver este caso
                     <span className="btn-ico !size-8">
@@ -142,7 +151,7 @@ export function Story() {
                           className="link"
                           style={{ opacity: n === shot ? 1 : 0.5 }}
                           aria-current={n === shot}
-                          onClick={() => setOpen(item)}
+                          onClick={() => openCase(item)}
                         >
                           {item.client}
                         </button>

@@ -6,6 +6,7 @@ import { faqs } from "@/lib/data/faq";
 import { testimonials } from "@/lib/data/testimonials";
 import { SITE, whatsappUrl } from "@/lib/site";
 import { Arrow, Eyebrow, WhatsAppIcon } from "./bits";
+import { trackEvent } from "./tracking";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP, useScrollTo } from "./motion";
 
 /* ─── Testimonials ─────────────────────────────────────────── */
@@ -113,6 +114,7 @@ export function Faq() {
             Las preguntas que más nos hacen. Si te queda otra,{" "}
             <a
               href={whatsappUrl("Hola, tengo una consulta sobre un proyecto.")}
+              data-track="preguntas-whatsapp"
               target="_blank"
               rel="noopener noreferrer"
               className="link text-[var(--bone)]"
@@ -178,6 +180,7 @@ export function Contact() {
       whatsappUrl(`Hola, soy ${form.nombre}.\n\n${form.mensaje}`),
       "_blank",
     );
+    trackEvent("contacto", "formulario-enviado");
     setSent(true);
   };
 
@@ -216,6 +219,7 @@ export function Contact() {
             </p>
             <a
               href={whatsappUrl()}
+              data-track="contacto-telefono"
               target="_blank"
               rel="noopener noreferrer"
               className="link mt-8 inline-flex items-center gap-3 text-lg font-bold"
@@ -333,6 +337,7 @@ export function Footer() {
           </p>
           <a
             href={whatsappUrl()}
+            data-track="pie-whatsapp"
             target="_blank"
             rel="noopener noreferrer"
             className="link mono mt-8 inline-block text-[var(--orange)]"
@@ -414,6 +419,7 @@ export function FloatingWhatsApp() {
   return (
     <a
       href={whatsappUrl("Hola, me gustaría contarles un proyecto.")}
+      data-track="boton-flotante-whatsapp"
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Hablar por WhatsApp"

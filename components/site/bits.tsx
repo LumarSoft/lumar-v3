@@ -48,16 +48,20 @@ export function CtaLink({
   href,
   children,
   className = "",
+  track,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
+  /** Where this button is, for the contact-click count. */
+  track?: string;
 }) {
   const external = href.startsWith("http");
   return (
     <a
       href={href}
       className={`btn ${className}`}
+      data-track={track}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {children}

@@ -92,6 +92,7 @@ export function Nav() {
         <div className="flex items-center gap-3">
           <a
             href="#contacto"
+            data-track="menu-ir-a-contacto"
             onClick={(e) => go(e, "#contacto")}
             className="btn btn-ghost mono !h-10 !px-5 max-sm:!hidden"
           >
@@ -144,6 +145,7 @@ export function Nav() {
         <div className="flex flex-col gap-4">
           <a
             href={whatsappUrl("Hola, quiero contarles mi proyecto.")}
+            data-track="menu-celular-whatsapp"
             target="_blank"
             rel="noopener noreferrer"
             className="btn self-start"

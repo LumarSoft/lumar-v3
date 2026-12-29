@@ -671,6 +671,7 @@ export function createStage(
   let frameId = 0;
   let flip = 0;
   let waving = 0;
+  let bornAt = -1;
   let reactAt = -10;
   let reactKind = 0;
   let overNow = false;
@@ -861,9 +862,14 @@ export function createStage(
       hop +
       rush * 0.5 +
       hover * 0.1;
+    // Arrival: the first time it is drawn it flies up into place, turning,
+    // and overshoots a touch before it settles.
+    if (bornAt < 0) bornAt = time;
+    const k = clamp01((time - bornAt) / 1.5) - 1;
+    const arriving = -(2.70158 * k * k * k + 1.70158 * k * k);
     actor.position.set(
       at.x * halfW + driftX * unit,
-      at.y * halfH + driftY * unit,
+      at.y * halfH + driftY * unit - arriving * halfH * 2.2,
       0,
     );
     actor.scale.setScalar(unit);
@@ -913,7 +919,8 @@ export function createStage(
     const glance =
       Math.sin(time * 0.5) * Math.sin(time * 0.23) * 0.14 * (1 - hold);
 
-    robot.rotation.y = now.ry * (1 - hold) + gaze.yaw * 0.55 + spin;
+    robot.rotation.y =
+      now.ry * (1 - hold) + gaze.yaw * 0.55 + spin + arriving * Math.PI * 1.5;
     robot.rotation.z =
       MathUtils.clamp(-lagX * 2.2, -0.35, 0.35) +
       Math.sin(time * 1.3) * 0.03 -
