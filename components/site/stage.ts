@@ -80,17 +80,17 @@ const HOLD: Partial<Pose> = {
 const WIDE: Record<string, Pose> = {
   hero: pose({ x: 0.5, ry: -0.32, wave: 1 }),
   listen: pose({
-    x: 0.5,
-    y: -0.62,
-    s: 1.65,
+    x: 0.58,
+    y: -0.48,
+    s: 1.4,
     ry: -0.22,
     tilt: 0.2,
     rh: [0.98, 1.45, 0.35],
     eye: 1.25,
     bubble: 1,
   }),
-  draw: pose({ x: 0.74, s: 0.82, ry: -0.5, frame: 1, eye: 0.85 }),
-  build: pose({ x: 0.74, s: 0.82, ry: -0.5, frame: 1, eye: 0.9 }),
+  draw: pose({ x: 0.82, s: 0.82, ry: -0.5, frame: 1, eye: 0.85 }),
+  build: pose({ x: 0.82, s: 0.82, ry: -0.5, frame: 1, eye: 0.9 }),
   show: pose({
     x: 0.74,
     y: -0.12,
@@ -837,7 +837,8 @@ export function createStage(
         case "hero":
           return [-0.06 * q, -0.05 * q, 0];
         case "listen":
-          return [-0.06 * q, 0.06 * q, 0.2 * q];
+          // It leans in to listen, without covering what it is being told.
+          return [-0.02 * q, 0.04 * q, 0.1 * q];
         case "show":
           return [
             Math.sin(q * Math.PI * 5) * 0.035,
