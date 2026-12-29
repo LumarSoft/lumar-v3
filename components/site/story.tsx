@@ -160,7 +160,7 @@ export function Story() {
 
               {beat.beat === "show" && (
                 <div className="show-cards">
-                  <div className="show-deck">
+                  <div className="show-deck" data-grip={shot % 5}>
                     {CASES.map((item, n) => (
                       <button
                         key={item.id}
