@@ -5,17 +5,14 @@ import {
   useContext,
   useEffect,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
-import dynamic from "next/dynamic";
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { Flip } from "gsap/Flip";
 import { useGSAP } from "@gsap/react";
-import { scene } from "./scene-state";
 
 gsap.registerPlugin(ScrollTrigger, SplitText, Flip, useGSAP);
 
@@ -23,8 +20,6 @@ export { Flip, gsap, ScrollTrigger, SplitText, useGSAP };
 
 export const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 export const DESKTOP = "(min-width: 900px)";
-
-const Scene = dynamic(() => import("./scene"), { ssr: false });
 
 type ScrollTo = (target: string | number, offset?: number) => void;
 const ScrollContext = createContext<ScrollTo>(() => {});
@@ -38,11 +33,9 @@ export const useScrollTo = () => useContext(ScrollContext);
  */
 export function SiteMotion({ children }: { children: ReactNode }) {
   const lenisRef = useRef<Lenis | null>(null);
-  const [withScene, setWithScene] = useState(false);
 
   useEffect(() => {
     if (!window.matchMedia(MOTION_OK).matches) return;
-    setWithScene(true);
 
     const lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 1, autoRaf: false });
     lenisRef.current = lenis;
@@ -52,10 +45,7 @@ export function SiteMotion({ children }: { children: ReactNode }) {
     gsap.ticker.lagSmoothing(0);
 
     // Late layout shifts (fonts, images) move every trigger: measure again.
-    const refresh = () => {
-      scene.invalidate(); // shapes drawn with text need the real font
-      ScrollTrigger.refresh();
-    };
+    const refresh = () => ScrollTrigger.refresh();
     document.fonts?.ready.then(refresh);
     window.addEventListener("load", refresh);
 
@@ -78,10 +68,7 @@ export function SiteMotion({ children }: { children: ReactNode }) {
   };
 
   return (
-    <ScrollContext.Provider value={scrollTo}>
-      {withScene && <Scene />}
-      {children}
-    </ScrollContext.Provider>
+    <ScrollContext.Provider value={scrollTo}>{children}</ScrollContext.Provider>
   );
 }
 
@@ -89,7 +76,6 @@ export function SiteMotion({ children }: { children: ReactNode }) {
  * Page-wide entrance animations, declared in markup:
  * - `data-split`: a heading whose lines rise out of a mask while its width axis opens.
  * - `data-reveal`: a block that fades up; siblings entering together are staggered.
- * - `data-dim`: a section with a light background, where the particles step back.
  */
 export function Reveals() {
   useGSAP(() => {
@@ -138,20 +124,6 @@ export function Reveals() {
             stagger: 0.07,
             overwrite: true,
           }),
-      });
-
-      gsap.utils.toArray<HTMLElement>("[data-dim]").forEach((el) => {
-        ScrollTrigger.create({
-          trigger: el,
-          start: "top 55%",
-          end: "bottom 45%",
-          onToggle: (self) =>
-            gsap.to(scene, {
-              alpha: self.isActive ? 0 : 1,
-              duration: 0.5,
-              overwrite: "auto",
-            }),
-        });
       });
     });
   });

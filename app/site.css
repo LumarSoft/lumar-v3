@@ -23,8 +23,9 @@
 
   position: relative;
   overflow-x: clip;
-  background: var(--ink);
-  color: var(--bone);
+  /* The scene sets --bg and --fg as the story changes chapter. */
+  background: var(--bg, var(--ink));
+  color: var(--fg, var(--bone));
   font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
@@ -42,16 +43,6 @@
 .lm textarea:focus-visible {
   outline: 2px solid var(--orange);
   outline-offset: 3px;
-}
-
-/* Particles sit in front of the page, like dust between the lens and the scene. */
-.lm-scene {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
 }
 
 /* ─── Type ─────────────────────────────────────────────────── */
@@ -228,83 +219,90 @@
     visibility 0s;
 }
 
-/* ─── Cursor ───────────────────────────────────────────────── */
+/* ─── Stage: the 3D scene behind the story ────────────────── */
 
-.lm .cursor {
+.lm-stage {
   position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 60;
-  display: none;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .lm.lm-motion .cursor {
-    display: block;
-  }
-}
-
-.lm .cursor-disc {
-  display: grid;
-  place-items: center;
-  width: 5.5rem;
-  height: 5.5rem;
-  margin: -2.75rem 0 0 -2.75rem;
-  border-radius: 50%;
-  background: var(--orange);
-  color: var(--ink);
-  transform: scale(0.1);
-  transition: transform 0.5s var(--ease);
-}
-
-.lm .cursor-disc span {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.lm .cursor[data-on="true"] .cursor-disc {
-  transform: scale(1);
-}
-
-.lm .cursor[data-on="true"] .cursor-disc span {
-  opacity: 1;
-  transition-delay: 0.15s;
-}
-
-/* ─── Hero ─────────────────────────────────────────────────── */
-
-.lm .hero {
-  position: relative;
-  padding: 8rem var(--pad) 4rem;
-}
-
-.lm .hero-grid {
-  position: absolute;
+/* The next chapter's color, opening as a circle from the robot. */
+.lm-wipe {
+  position: fixed;
   inset: 0;
-  background-image:
-    linear-gradient(to right, rgb(244 241 234 / 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(244 241 234 / 0.045) 1px, transparent 1px);
-  background-size: 88px 88px;
-  mask-image: radial-gradient(
-    ellipse 90% 80% at 60% 45%,
-    #000 20%,
-    transparent 75%
+  z-index: 0;
+  background: var(--bg-next, transparent);
+  clip-path: circle(
+    calc(var(--wipe, 0) * 150vmax) at var(--rx, 50%) var(--ry, 50%)
   );
   pointer-events: none;
 }
 
-.lm .hero-title {
-  --wdth-to: 112;
-  --wdth: var(--wdth-to);
-  font-size: min(9.4vw, 16svh, 10.5rem);
+/* A warm light where the robot stands; it only shows on dark chapters. */
+.lm-glow {
+  position: fixed;
+  top: var(--ry, 50%);
+  left: var(--rx, 75%);
+  z-index: 1;
+  width: 90vmin;
+  height: 90vmin;
+  margin: -45vmin 0 0 -45vmin;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(249 115 22 / 0.24),
+    transparent
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s;
 }
 
-/* Narrow screens: a tighter cut of the same face keeps each line whole. */
+.lm[data-stage="on"] .lm-glow {
+  opacity: 1;
+}
+
+/* ─── Beats: the sections the scene acts out ───────────────── */
+
+.lm .beat {
+  position: relative;
+  z-index: 3;
+  padding: 6rem var(--pad);
+}
+
+.lm .beat[data-bg="bone"] {
+  --mute: rgb(11 11 12 / 0.62);
+  --line: rgb(11 11 12 / 0.16);
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.lm .beat[data-bg="orange"] {
+  --mute: rgb(11 11 12 / 0.72);
+  --line: rgb(11 11 12 / 0.25);
+  background: var(--orange);
+  color: var(--ink);
+}
+
+.lm .beat.beat-flow {
+  padding-inline: 0;
+}
+
+.lm .hero-title {
+  --wdth-to: 104;
+  --wdth: var(--wdth-to);
+  font-size: min(5.3vw, 10.5svh, 6.2rem);
+}
+
 @media (max-width: 899px) {
   .lm .hero-title {
     --wdth-to: 100;
-    font-size: min(11.4vw, 9svh);
+    font-size: min(11.4vw, 8svh);
   }
 }
 
@@ -319,51 +317,102 @@
   display: block;
 }
 
-.lm .hero-build {
-  display: grid;
-  gap: 3rem;
-  margin-top: 5rem;
-}
-
-.lm .hero-steps {
-  display: grid;
-  gap: 2rem;
-}
-
-.lm .hero-stage {
-  position: relative;
-  width: 100%;
-  max-width: 1040px;
-  margin-inline: auto;
-}
-
-.lm .hero-blue,
-.lm .hero-meter,
-.lm .hero-hint {
+.lm .beat-hint {
   display: none;
 }
 
-@media (min-width: 900px) {
-  .lm .hero-steps {
-    grid-template-columns: repeat(3, 1fr);
-  }
+.lm .beat-word {
+  --wdth: 112;
+  margin-top: 1rem;
+  font-size: clamp(2.7rem, 6.5vw, 7rem);
 }
 
-/* Motion: the hero becomes one fixed frame that the scroll plays through. */
-.lm.lm-motion .hero {
-  height: 100svh;
-  min-height: 560px;
+.lm .beat-body {
+  max-width: 30rem;
+  margin-top: 1.25rem;
+  color: var(--mute);
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  line-height: 1.5;
+}
+
+/* What clients tell us, crossed out as the answer arrives. */
+.lm .beat-pain {
+  max-width: 30rem;
+  margin-top: 1.5rem;
+  color: var(--mute);
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  font-weight: 500;
+}
+
+.lm .beat-pain span {
+  background-image: linear-gradient(var(--orange), var(--orange));
+  background-repeat: no-repeat;
+  background-position: 0 58%;
+  background-size: 100% 2px;
+}
+
+.lm .beat-photo {
+  aspect-ratio: 4 / 3;
+  margin-top: 2rem;
+  overflow: hidden;
+  border-radius: 1.5rem;
+}
+
+.lm .beat-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+
+/* Motion: each beat is a tall section whose stage stays put while it plays. */
+.lm.lm-motion .beat,
+.lm.lm-motion .beat[data-bg] {
+  --mute: inherit;
+  --line: inherit;
+  height: 230svh;
   padding: 0;
-  overflow: clip;
+  background: transparent;
+  color: inherit;
 }
 
-.lm.lm-motion .hero-head {
+.lm.lm-motion .beat-hero {
+  height: 170svh;
+}
+
+.lm.lm-motion .beat.beat-flow {
+  height: auto;
+  min-height: 100svh;
+  padding: 7rem 0 5rem;
+}
+
+.lm.lm-motion .beat-stage {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  height: 100svh;
+  min-height: 540px;
+  padding: 0 var(--pad) 4.5rem;
+}
+
+.lm.lm-motion .beat-hint {
   position: absolute;
-  inset: 0;
+  right: var(--pad);
+  bottom: 1.6rem;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 5.5rem var(--pad) 5.5rem;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.lm .beat-hint i {
+  display: block;
+  width: 1px;
+  height: 2.25rem;
+  background: linear-gradient(var(--orange), transparent);
+  animation: lm-drop 1.8s var(--ease) infinite;
+  transform-origin: top;
 }
 
 .lm.lm-motion .hero-title .line > span {
@@ -385,7 +434,6 @@
   animation: lm-open 1.9s var(--ease) both;
 }
 
-/* The intro fades the inner wrapper; the scroll fades the outer one. */
 .lm.lm-motion .hero-in {
   opacity: 0;
   animation: lm-fade 1s var(--ease) 0.7s forwards;
@@ -417,79 +465,6 @@
   }
 }
 
-/* Lets the width axis animate smoothly. */
-@property --wdth {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 100;
-}
-
-.lm.lm-motion .hero-build {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  margin: 0;
-  padding: 11rem var(--pad) 0;
-  pointer-events: none;
-}
-
-.lm.lm-motion .hero-steps {
-  position: absolute;
-  inset: 5.75rem var(--pad) auto var(--pad);
-  display: block;
-}
-
-.lm.lm-motion .hero-step {
-  position: absolute;
-  inset: 0 0 auto 0;
-  opacity: 0;
-}
-
-.lm.lm-motion .hero-stage {
-  width: min(100%, 62svh * 1.6);
-  margin: 0;
-}
-
-.lm.lm-motion .hero-stage .wire {
-  opacity: 0;
-}
-
-.lm.lm-motion .hero-blue {
-  display: block;
-  position: absolute;
-  inset: -1.75rem;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.lm.lm-motion .hero-meter,
-.lm.lm-motion .hero-hint {
-  display: flex;
-  position: absolute;
-  bottom: 1.6rem;
-}
-
-.lm.lm-motion .hero-meter {
-  left: var(--pad);
-  opacity: 0;
-}
-
-.lm.lm-motion .hero-hint {
-  right: var(--pad);
-}
-
-.lm .hero-hint i {
-  display: block;
-  width: 1px;
-  height: 2.25rem;
-  background: linear-gradient(var(--orange), transparent);
-  animation: lm-drop 1.8s var(--ease) infinite;
-  transform-origin: top;
-}
-
 @keyframes lm-drop {
   0% {
     transform: scaleY(0);
@@ -501,78 +476,91 @@
   }
 }
 
-@media (min-width: 900px) {
-  .lm.lm-motion .hero-build {
-    align-items: center;
-    justify-content: flex-end;
-    padding: 4rem var(--pad) 0;
-  }
-
-  .lm.lm-motion .hero-steps {
-    inset: 0 auto 0 var(--pad);
-    width: min(31vw, 26rem);
-  }
-
-  .lm.lm-motion .hero-step {
-    inset: 0 0 0 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  .lm.lm-motion .hero-stage {
-    width: min(58vw, 72svh * 1.6, 1080px);
-  }
+/* Lets the width axis animate smoothly. */
+@property --wdth {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 100;
 }
 
-/* The product being built: a panel window and the phone next to it. */
-.lm .pw {
-  position: relative;
-  aspect-ratio: 16 / 10;
-  container-type: inline-size;
-  color: #0b1526;
+/* With the scene running, each beat's text arrives with its moment. */
+.lm[data-stage="on"] .beat:not(.beat-hero, .beat-flow) .beat-copy > * {
+  opacity: 0;
+  transform: translateY(36px);
+  transition:
+    opacity 0.5s var(--ease),
+    transform 0.9s var(--ease),
+    --wdth 1.3s var(--ease);
 }
 
-.lm .pw-frame {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 1.4cqw;
-  background: #f5f7fa;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.08),
-    0 3cqw 9cqw -2cqw rgb(249 115 22 / 0.28),
-    0 2cqw 5cqw rgb(0 0 0 / 0.5);
+.lm[data-stage="on"] .beat[data-on] .beat-copy > * {
+  opacity: 1;
+  transform: none;
 }
 
-.lm .pw-phone {
-  position: absolute;
-  right: -3.5cqw;
-  bottom: -5cqw;
-  width: 22cqw;
-  aspect-ratio: 9 / 18.6;
-  overflow: hidden;
-  padding: 0.7cqw;
-  border-radius: 3.2cqw;
-  background: #0b0b0c;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.14),
-    0 2.5cqw 6cqw rgb(0 0 0 / 0.55);
+.lm[data-stage="on"] .beat[data-on] .beat-copy > :nth-child(2) {
+  transition-delay: 0.06s;
+}
+.lm[data-stage="on"] .beat[data-on] .beat-copy > :nth-child(3) {
+  transition-delay: 0.12s;
+}
+.lm[data-stage="on"] .beat[data-on] .beat-copy > :nth-child(n + 4) {
+  transition-delay: 0.18s;
 }
 
-.lm .pw-screen {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 2.6cqw;
-  background: #e8edf4;
+.lm[data-stage="on"] .beat .beat-word {
+  --wdth: 66;
+}
+
+.lm[data-stage="on"] .beat[data-on] .beat-word {
+  --wdth: 112;
+}
+
+.lm[data-stage="on"] .beat .beat-pain span {
+  background-size: 0% 2px;
+  transition: background-size 0.9s var(--ease) 0.5s;
+}
+
+.lm[data-stage="on"] .beat[data-on] .beat-pain span {
+  background-size: 100% 2px;
 }
 
 @media (max-width: 899px) {
-  .lm .pw-phone {
-    right: -1cqw;
-    width: 27cqw;
+  .lm.lm-motion .beat-hint {
+    display: none;
+  }
+
+  .lm.lm-motion .beat-photo {
+    max-height: 20svh;
+    margin-top: 1.25rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .lm.lm-motion .beat-stage {
+    align-items: center;
+    padding-bottom: 0;
+  }
+
+  .lm.lm-motion .beat-copy {
+    width: min(50vw, 46rem);
+  }
+
+  .lm.lm-motion .beat-hero .beat-copy {
+    width: min(56vw, 52rem);
+  }
+
+  .lm.lm-motion .beat-photo {
+    position: absolute;
+    top: 50%;
+    right: var(--pad);
+    width: 36vw;
+    margin: 0;
+    translate: 0 -50%;
+  }
+
+  .lm.lm-motion .contact-wrap > * {
+    max-width: 52vw;
   }
 }
 
@@ -585,7 +573,10 @@
 }
 
 .lm .sheet-ink {
+  --mute: #96918a;
+  --line: rgb(244 241 234 / 0.12);
   background: var(--ink);
+  color: var(--bone);
 }
 
 .lm .sheet-polisend {
@@ -596,10 +587,6 @@
   --p-line: rgb(11 21 38 / 0.1);
   background: var(--p-bg);
   color: var(--p-fg);
-}
-
-.lm.lm-motion .sheet-over {
-  margin-top: -100svh;
 }
 
 .lm .sheet-paper {
@@ -722,149 +709,6 @@
 @media (prefers-reduced-motion: reduce) {
   .lm .bubble {
     animation: none;
-  }
-}
-
-/* ─── Chapters: one figure and one word per scene ──────────── */
-
-.lm .chapters {
-  position: relative;
-}
-
-.lm .chapters-inner {
-  padding-block: 6rem;
-}
-
-.lm .chapters-list {
-  display: grid;
-  gap: 3.5rem;
-}
-
-.lm .chapter-word {
-  --wdth: 112;
-  margin-top: 1rem;
-  font-size: clamp(3rem, 10.5vw, 11rem);
-}
-
-.lm .chapter-body {
-  max-width: 30rem;
-  margin-top: 1.25rem;
-  color: var(--mute);
-  font-size: clamp(1rem, 1.5vw, 1.35rem);
-  line-height: 1.5;
-}
-
-.lm .chapters-index,
-.lm .chapters-glow {
-  display: none;
-}
-
-.lm.lm-motion .chapters {
-  height: 100svh;
-  min-height: 560px;
-  overflow: clip;
-}
-
-.lm.lm-motion .chapters-inner {
-  position: relative;
-  height: 100%;
-  padding-block: 0;
-}
-
-.lm.lm-motion .chapters-list {
-  display: block;
-}
-
-.lm.lm-motion .chapter {
-  position: absolute;
-  inset: auto var(--pad) 4.5rem var(--pad);
-  opacity: 0;
-  transform: translateY(40px);
-  pointer-events: none;
-  transition:
-    opacity 0.6s var(--ease),
-    transform 0.9s var(--ease);
-}
-
-.lm.lm-motion .chapter[data-on="true"] {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-}
-
-/* The word opens up on Archivo's width axis as its scene arrives. */
-.lm.lm-motion .chapter .chapter-word {
-  --wdth: 66;
-  transition: --wdth 1.2s var(--ease);
-}
-
-.lm.lm-motion .chapter[data-on="true"] .chapter-word {
-  --wdth: 112;
-}
-
-.lm.lm-motion .chapters-glow {
-  display: block;
-  position: absolute;
-  top: 31%;
-  left: 50%;
-  width: 70vmin;
-  height: 70vmin;
-  margin: -35vmin 0 0 -35vmin;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(249 115 22 / 0.17),
-    transparent
-  );
-  filter: blur(24px);
-  pointer-events: none;
-}
-
-.lm .chapters-index li {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  color: var(--mute-2);
-  transition: color 0.4s;
-}
-
-.lm .chapters-index i {
-  display: block;
-  width: 1.25rem;
-  height: 1px;
-  background: currentColor;
-  transition: width 0.7s var(--ease);
-}
-
-.lm .chapters-index li[data-on="true"] {
-  color: var(--bone);
-}
-
-.lm .chapters-index li[data-on="true"] i {
-  width: 3rem;
-  background: var(--orange);
-}
-
-@media (min-width: 900px) {
-  .lm.lm-motion .chapter {
-    inset: 0 auto 0 var(--pad);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    width: 58vw;
-  }
-
-  .lm.lm-motion .chapters-glow {
-    top: 50%;
-    left: 73%;
-  }
-
-  .lm.lm-motion .chapters-index {
-    position: absolute;
-    bottom: 1.75rem;
-    left: var(--pad);
-    display: flex;
-    gap: 1.75rem;
   }
 }
 
@@ -1607,7 +1451,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lm .marquee,
-  .lm .hero-hint i,
+  .lm .beat-hint i,
   .lm .pdialog-back,
   .lm .pdialog-panel {
     animation: none;

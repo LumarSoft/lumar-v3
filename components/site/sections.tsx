@@ -1,236 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { NAV, PAINS, TEAM } from "@/lib/site-content";
+import { NAV, TEAM } from "@/lib/site-content";
 import { faqs } from "@/lib/data/faq";
 import { testimonials } from "@/lib/data/testimonials";
 import { SITE, whatsappUrl } from "@/lib/site";
 import { Arrow, CtaLink, Eyebrow, WhatsAppIcon } from "./bits";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP, useScrollTo } from "./motion";
-
-/* ─── What clients tell us before hiring ───────────────────── */
-
-export function Pains() {
-  const root = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        // Each complaint gets crossed out as its answer scrolls into reach.
-        gsap.utils.toArray<HTMLElement>(".pain").forEach((row) => {
-          gsap
-            .timeline({
-              defaults: { ease: "none" },
-              scrollTrigger: {
-                trigger: row,
-                start: "top 72%",
-                end: "top 30%",
-                scrub: 0.4,
-              },
-            })
-            .fromTo(
-              row.querySelector(".pain-quote"),
-              { "--strike": 0 },
-              { "--strike": 1 },
-              0,
-            )
-            .fromTo(
-              row.querySelector(".pain-text"),
-              { opacity: 1 },
-              { opacity: 0.38 },
-              0.3,
-            )
-            .fromTo(
-              row.querySelector(".pain-answer"),
-              { opacity: 0.15, x: 24 },
-              { opacity: 1, x: 0, ease: "power2.out" },
-              0.35,
-            );
-        });
-      });
-    },
-    { scope: root },
-  );
-
-  return (
-    <section ref={root} className="sheet sheet-ink">
-      <div className="wrap py-24 md:py-40">
-        <Eyebrow index="¿Te suena?">Lo que escuchamos seguido</Eyebrow>
-        <h2
-          className="display mt-6 max-w-5xl text-4xl md:text-6xl xl:text-7xl"
-          data-split
-          data-stretch="108"
-        >
-          Lo que nos cuentan antes de contratarnos.
-        </h2>
-
-        <div className="mt-16 md:mt-24">
-          {PAINS.map((pain, i) => (
-            <div
-              key={pain.tag}
-              className="pain grid gap-6 border-t border-[var(--line)] py-10 md:grid-cols-[9rem_1.15fr_0.85fr] md:gap-10 md:py-14"
-            >
-              <p className="mono text-[var(--mute)]">
-                <span className="text-[var(--orange)]">0{i + 1}</span>
-                <span className="mt-1 block">{pain.tag}</span>
-              </p>
-              <p className="pain-text text-2xl font-semibold leading-[1.15] tracking-tight md:text-4xl xl:text-[2.75rem]">
-                <span className="pain-quote">“{pain.quote}”</span>
-              </p>
-              <p className="pain-answer flex gap-4 text-base leading-relaxed text-[var(--bone)] md:text-lg">
-                <Arrow className="mt-1 size-5 flex-none text-[var(--orange)]" />
-                {pain.answer}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-6 flex flex-col items-start gap-6 border-t border-[var(--line)] pt-12 md:flex-row md:items-center md:justify-between">
-          <p className="max-w-2xl text-xl leading-snug md:text-2xl" data-reveal>
-            Todo empieza con una conversación. Nos contás tu problema y te
-            decimos con honestidad si podemos ayudarte y de qué forma.
-          </p>
-          <div data-reveal>
-            <CtaLink
-              href={whatsappUrl("Hola, quiero contarles mi proyecto.")}
-              cursor="Escribinos"
-            >
-              Hablemos por WhatsApp
-            </CtaLink>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ─── Team ─────────────────────────────────────────────────── */
-
-export function Team() {
-  const root = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        // The photo opens like a shutter and drifts slower than the page.
-        gsap.fromTo(
-          ".team-photo",
-          { clipPath: "inset(18% 12% 18% 12% round 24px)" },
-          {
-            clipPath: "inset(0% 0% 0% 0% round 24px)",
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".team-photo",
-              start: "top 92%",
-              end: "top 28%",
-              scrub: 0.5,
-            },
-          },
-        );
-        gsap.fromTo(
-          ".team-photo img",
-          { yPercent: -9, scale: 1.18 },
-          {
-            yPercent: 9,
-            scale: 1.05,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ".team-photo",
-              start: "top bottom",
-              end: "bottom top",
-              scrub: true,
-            },
-          },
-        );
-      });
-    },
-    { scope: root },
-  );
-
-  return (
-    <section ref={root} id="equipo" className="sheet sheet-ink">
-      <div className="wrap py-24 md:py-40">
-        <div className="grid gap-8 lg:grid-cols-[1.35fr_0.65fr] lg:items-end">
-          <div>
-            <Eyebrow index="Equipo">Quiénes somos</Eyebrow>
-            <h2
-              className="display mt-6 text-4xl md:text-6xl xl:text-7xl"
-              data-split
-              data-stretch="106"
-            >
-              Somos los tres que fundamos LumarSoft. También somos los tres que
-              escriben el código.
-            </h2>
-          </div>
-          <p
-            className="max-w-md text-base leading-relaxed text-[var(--mute)] md:text-lg"
-            data-reveal
-          >
-            Cuando contratás LumarSoft no hay un equipo de ventas que te pasa a
-            un equipo de desarrollo. Hablás directamente con quien construye tu
-            proyecto, de principio a fin.
-          </p>
-        </div>
-
-        <div className="team-photo relative mt-14 aspect-[4/3] overflow-hidden rounded-3xl md:mt-20 md:aspect-[16/8.4]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/teamImage.jpeg"
-            alt="Lucas Quaroni, Marcelo Benitez y Mateo Bodini, el equipo de LumarSoft"
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 size-full object-cover object-[50%_62%]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[var(--ink)]/70 via-transparent to-transparent" />
-          <p className="mono absolute bottom-5 left-5 [--mono-size:10px] text-[var(--bone)]/80 md:bottom-7 md:left-7">
-            Rosario, Santa Fe · Argentina
-          </p>
-        </div>
-
-        <ul className="mt-10 grid gap-x-8 gap-y-12 md:grid-cols-3">
-          {TEAM.map((member, i) => (
-            <li
-              key={member.name}
-              className="border-t border-[var(--line)] pt-6"
-              data-reveal
-            >
-              <p className="mono text-[var(--orange)]">0{i + 1}</p>
-              <h3 className="mt-3 text-3xl font-extrabold tracking-tight md:text-4xl">
-                {member.name}
-              </h3>
-              <p className="mono mt-2 text-[var(--mute)]">
-                {member.role} · {member.degree}
-              </p>
-              <p className="mt-4 max-w-sm text-base leading-relaxed text-[var(--mute)]">
-                {member.bio}
-              </p>
-              <p className="mono mt-5 flex gap-5">
-                <a
-                  href={member.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="link"
-                >
-                  LinkedIn ↗
-                </a>
-                <a
-                  href={member.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="link"
-                >
-                  GitHub ↗
-                </a>
-              </p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
 
 /* ─── Testimonials ─────────────────────────────────────────── */
 
@@ -396,8 +172,13 @@ export function Contact() {
   };
 
   return (
-    <section id="contacto" className="sheet sheet-orange" data-dim>
-      <div className="wrap py-24 md:py-40">
+    <section
+      id="contacto"
+      className="beat beat-flow"
+      data-beat="contact"
+      data-bg="orange"
+    >
+      <div className="wrap contact-wrap">
         <p className="mono flex items-center gap-3" data-reveal>
           <span
             className="inline-block h-px w-8 bg-[var(--ink)]"
@@ -406,14 +187,14 @@ export function Contact() {
           Contacto
         </p>
         <h2
-          className="display mt-6 text-[clamp(3rem,11vw,12rem)]"
+          className="display mt-6 text-[clamp(2.8rem,6.6vw,7rem)]"
           data-split
           data-stretch="110"
         >
           ¿Tenés un proyecto en mente? Contanos.
         </h2>
 
-        <div className="mt-14 grid gap-12 md:mt-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
+        <div className="mt-12 grid gap-10 md:mt-16">
           <div data-reveal>
             <p className="max-w-md text-xl font-medium leading-snug md:text-2xl">
               No hace falta tener todo definido. Contanos el problema y vemos
@@ -428,7 +209,6 @@ export function Contact() {
               target="_blank"
               rel="noopener noreferrer"
               className="link mt-8 inline-flex items-center gap-3 text-lg font-bold"
-              data-cursor="Escribinos"
             >
               <WhatsAppIcon className="size-6" />
               +54 9 341 569 0470
@@ -489,7 +269,6 @@ export function Contact() {
               <button
                 type="submit"
                 className="btn mt-4 self-start !bg-[var(--ink)] !text-[var(--bone)]"
-                data-cursor="Enviar"
               >
                 Enviar por WhatsApp
                 <span className="btn-ico !bg-[var(--bone)] !text-[var(--ink)]">
@@ -535,10 +314,7 @@ export function Footer() {
   );
 
   return (
-    <footer
-      ref={root}
-      className="relative z-[5] overflow-hidden bg-[var(--ink)]"
-    >
+    <footer ref={root} className="sheet-ink relative z-[5] overflow-hidden">
       <div className="wrap grid gap-12 pb-10 pt-20 md:grid-cols-[1.4fr_0.8fr_0.8fr] md:pt-28">
         <div>
           <p className="max-w-sm text-xl leading-snug md:text-2xl">

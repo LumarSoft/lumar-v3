@@ -4,20 +4,6 @@ export const HERO = {
   lines: ["Eso que imaginás", "para tu empresa,", "lo construimos."],
   sub: "Trabajás directamente con el equipo que desarrolla tu proyecto. Plazos claros, sin intermediarios y sin sorpresas al final.",
   cta: "Contanos qué necesitás",
-  steps: [
-    {
-      title: "Primero es una idea.",
-      body: "Nos contás el problema. Hacemos las preguntas que nadie más hace, antes de hablar de pantallas.",
-    },
-    {
-      title: "Después, un plano.",
-      body: "Te mostramos qué vamos a construir y cuándo. Con fechas reales, no optimistas.",
-    },
-    {
-      title: "Y al final, funciona.",
-      body: "Software hecho para tu operación, no un template con tu logo. Y el código queda tuyo.",
-    },
-  ],
   stats: [
     { value: 50, suffix: "+", label: "Proyectos entregados" },
     { value: 6, suffix: "+", label: "Años de experiencia" },
@@ -385,37 +371,6 @@ export const CASES: CaseStudy[] = [
   },
 ];
 
-/* ─── Pains ────────────────────────────────────────────────── */
-
-export const PAINS = [
-  {
-    tag: "Falta de continuidad",
-    quote: "Contraté a alguien y desapareció a la mitad del proyecto.",
-    answer:
-      "Hablás directamente con quien construye tu proyecto, de principio a fin. Sin intermediarios, sin cuentas de soporte genéricas.",
-  },
-  {
-    tag: "Soluciones genéricas",
-    quote:
-      "Me entregaron un template con mi nombre. No tenía nada que ver con mi negocio.",
-    answer:
-      "Cada proyecto arranca desde cero. Antes de escribir una línea de código, entendemos cómo funcionás y qué querés lograr.",
-  },
-  {
-    tag: "Comunicación poco clara",
-    quote:
-      "Me explicaron todo con tecnicismos y nunca entendí qué se estaba haciendo.",
-    answer:
-      "Si algo no se entiende, es nuestro problema explicarlo mejor. Te contamos qué se construye, para qué y cuándo. En castellano.",
-  },
-  {
-    tag: "Plazos que no se cumplen",
-    quote: "Tardaron el doble de lo prometido y el resultado era mediocre.",
-    answer:
-      "Fechas reales desde el día uno. Cada etapa tiene hitos claros y vos aprobás antes de avanzar a la siguiente.",
-  },
-] as const;
-
 /* ─── Services ─────────────────────────────────────────────── */
 
 export const SERVICES = [
@@ -525,33 +480,76 @@ export const NAV = [
   { href: "#faq", label: "Preguntas" },
 ] as const;
 
-/* ─── Chapters: who we are and how we work ─────────────────── */
+/* ─── Story: what the robot acts out, beat by beat ─────────── */
 
-/** One full-screen scene each: a word, a line, and a shape the particles take. */
-export const CHAPTERS = [
+type Beat = {
+  beat: string;
+  /** Anchor the menu scrolls to, when the beat opens a part of the page. */
+  id?: string;
+  bg: "ink" | "bone" | "orange";
+  side: "left" | "right";
+  label: string;
+  /** Something clients tell us; shown crossed out. Empty when the beat has none. */
+  pain: string;
+  word: string;
+  body: string;
+};
+
+export const STORY: Beat[] = [
   {
-    label: "Quiénes somos",
-    word: "Somos tres.",
-    body: "Tres desarrolladores de Rosario. Los que fundamos LumarSoft somos los mismos que escribimos el código de tu proyecto.",
-  },
-  {
+    beat: "listen",
+    id: "proceso",
+    bg: "bone",
+    side: "left",
     label: "Cómo trabajamos",
+    pain: "Me entregaron un template con mi nombre.",
     word: "Escuchamos.",
-    body: "Antes de cotizarte, te preguntamos. Entendemos tu negocio antes de hablar de pantallas.",
+    body: "Antes de cotizarte, te preguntamos. Cada proyecto arranca desde cero, por tu problema real.",
   },
   {
+    beat: "draw",
+    bg: "ink",
+    side: "left",
     label: "Cómo trabajamos",
+    pain: "Me hablaron con tecnicismos y nunca entendí nada.",
     word: "Hablamos claro.",
-    body: "Sin tecnicismos y sin humo. Si algo no se entiende, es nuestro problema explicarlo mejor.",
+    body: "Te mostramos el plano de lo que vamos a construir, en castellano. Si algo no se entiende, es problema nuestro.",
   },
   {
+    beat: "build",
+    bg: "ink",
+    side: "left",
     label: "Cómo trabajamos",
+    pain: "Tardaron el doble de lo prometido.",
     word: "Fechas reales.",
     body: "Si algo tarda dos semanas, te decimos dos semanas. Hitos claros, y vos aprobás cada etapa.",
   },
   {
-    label: "Cómo trabajamos",
-    word: "Es tuyo.",
-    body: "Código limpio y documentado, sin dependencias artificiales con nosotros. El proyecto queda en tus manos.",
+    beat: "show",
+    bg: "bone",
+    side: "left",
+    label: "Lo que ya hicimos",
+    pain: "",
+    word: "Lo construimos.",
+    body: "Más de 50 proyectos entregados. Sistemas, tiendas, sitios y bots que hoy están funcionando.",
   },
-] as const;
+  {
+    beat: "key",
+    bg: "ink",
+    side: "left",
+    label: "Cómo trabajamos",
+    pain: "Contraté a alguien y desapareció a la mitad.",
+    word: "Es tuyo.",
+    body: "Hablás con quien construye, de principio a fin. Y el código, limpio y documentado, queda en tus manos.",
+  },
+  {
+    beat: "team",
+    id: "equipo",
+    bg: "bone",
+    side: "left",
+    label: "Quiénes somos",
+    pain: "",
+    word: "Somos tres.",
+    body: "Lucas, Marcelo y Mateo. Los que fundamos LumarSoft somos los mismos que escribimos tu código.",
+  },
+];

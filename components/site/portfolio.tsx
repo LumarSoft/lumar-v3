@@ -348,7 +348,6 @@ export function Portfolio() {
                   display: shown ? undefined : "none",
                 }}
                 onClick={() => setOpen(item)}
-                data-cursor="Ver caso"
               >
                 <span className="pcard-shot">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

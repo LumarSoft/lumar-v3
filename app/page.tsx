@@ -1,9 +1,8 @@
 import "./site.css";
 import { archivo, jetbrains } from "@/components/site/fonts";
 import { Reveals, SiteMotion } from "@/components/site/motion";
-import { Cursor, MotionFlag, Nav } from "@/components/site/nav";
-import { Hero } from "@/components/site/hero";
-import { Chapters } from "@/components/site/chapters";
+import { MotionFlag, Nav } from "@/components/site/nav";
+import { Story } from "@/components/site/story";
 import { Services } from "@/components/site/services";
 import { Portfolio } from "@/components/site/portfolio";
 import {
@@ -11,8 +10,6 @@ import {
   Faq,
   FloatingWhatsApp,
   Footer,
-  Pains,
-  Team,
   Voices,
 } from "@/components/site/sections";
 
@@ -31,13 +28,9 @@ export default function Home() {
       <SiteMotion>
         <MotionFlag />
         <Nav />
-        <Cursor />
         <main>
-          <Hero />
-          <Chapters />
+          <Story />
           <Services />
-          <Pains />
-          <Team />
           <Portfolio />
           <Voices />
           <Faq />

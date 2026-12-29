@@ -48,19 +48,16 @@ export function CtaLink({
   href,
   children,
   className = "",
-  cursor,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
-  cursor?: string;
 }) {
   const external = href.startsWith("http");
   return (
     <a
       href={href}
       className={`btn ${className}`}
-      data-cursor={cursor}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {children}
