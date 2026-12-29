@@ -603,12 +603,13 @@ export function createStage(
   const onMove = (e: PointerEvent) => {
     pointer.x = e.clientX / width - 0.5;
     pointer.y = e.clientY / height - 0.5;
-    root.style.cursor = overRobot(e) ? "pointer" : "";
+    overNow = overRobot(e);
+    root.style.cursor = overNow ? "pointer" : "";
   };
   const onDown = (e: PointerEvent) => {
     if (!overRobot(e)) return;
     reactAt = (performance.now() - start) / 1000;
-    reactKind = (reactKind + 1) % 2;
+    reactKind = (reactKind + 1) % 5;
   };
   window.addEventListener("pointerdown", onDown);
   window.addEventListener("pointermove", onMove, { passive: true });
@@ -653,6 +654,11 @@ export function createStage(
   let waving = 0;
   let reactAt = -10;
   let reactKind = 0;
+  let overNow = false;
+  let hover = 0;
+  let rush = 0;
+  let lastY = window.scrollY;
+  let lastTime = 0;
   const hit = { x: -999, y: -999, r: 0 };
   const start = performance.now();
   const hand = { l: [...REST_L] as Vec, r: [...REST_R] as Vec };
@@ -799,19 +805,41 @@ export function createStage(
     const follow =
       weight("draw") * (penX / FRAME_W) * 0.5 +
       weight("build") * (slot.x / FRAME_W) * 0.35;
-    // Clicked: it either spins with a jump or bounces twice, arms up and smiling.
+    // Clicked: it answers with one of five gestures, taking turns: a spin
+    // with a jump, two bounces, a nod with a thumbs-up, a somersault and a wink.
     const since = clamp01((time - reactAt) / 1.15);
-    const reacting = since < 1 ? Math.sin(since * Math.PI) : 0;
-    const spin = reactKind === 0 && since < 1 ? Math.PI * 2 * smooth(since) : 0;
+    const kind = since < 1 ? reactKind : -1;
+    const reacting = kind === -1 ? 0 : Math.sin(since * Math.PI);
+    const cheering = kind === 0 || kind === 1 || kind === 3 ? reacting : 0;
+    const spin = kind === 0 ? Math.PI * 2 * smooth(since) : 0;
+    const somersault = kind === 3 ? Math.PI * 2 * smooth(since) : 0;
     const hop =
-      reactKind === 0
-        ? reacting * 0.7
-        : since < 1
+      kind === 0 || kind === 3
+        ? reacting * 0.8
+        : kind === 1
           ? Math.abs(Math.sin(since * Math.PI * 2)) * 0.45
           : 0;
+    const yes =
+      kind === 2 ? Math.sin(since * Math.PI * 4) * 0.28 * reacting : 0;
+    const wink = kind === 4 ? reacting : 0;
+
+    // Scrolling fast pushes it around: it leans, its hands trail behind and its eyes open wide.
+    const dt = Math.max(0.001, time - lastTime);
+    const speed = MathUtils.clamp((y - lastY) / dt / (height * 4), -1, 1);
+    lastY = y;
+    lastTime = time;
+    rush += (speed - rush) * 0.12;
+    // With the pointer on it, it perks up and looks straight at the visitor.
+    hover += ((overNow ? 1 : 0) - hover) * 0.12;
+
     const driftX = Math.sin(time * 0.7) * 0.1 + follow;
     const driftY =
-      Math.sin(time * 1.1) * 0.08 + travel * 0.45 + flip * 0.25 + hop;
+      Math.sin(time * 1.1) * 0.08 +
+      travel * 0.45 +
+      flip * 0.25 +
+      hop +
+      rush * 0.5 +
+      hover * 0.1;
     actor.position.set(
       at.x * halfW + driftX * unit,
       at.y * halfH + driftY * unit,
@@ -853,7 +881,7 @@ export function createStage(
       next ? focusOf(next.name) : focusOf(cur.name),
       t,
     );
-    const hold = focus[2];
+    const hold = focus[2] * (1 - hover);
     gaze.yaw +=
       (mix(pointer.sx * 0.9, Math.atan2(focus[0], 3.2), hold) - gaze.yaw) * 0.1;
     gaze.pitch +=
@@ -870,7 +898,10 @@ export function createStage(
       Math.sin(time * 1.3) * 0.03 -
       gaze.yaw * 0.06;
     robot.rotation.x =
-      weight("listen") * 0.12 + (weight("draw") + weight("build")) * 0.08;
+      weight("listen") * 0.12 +
+      (weight("draw") + weight("build")) * 0.08 -
+      rush * 0.4 +
+      somersault;
     const press =
       weight("build") * Math.abs(Math.sin((step % 1) * Math.PI)) * 0.1;
     const lift = weight("contact") * Math.abs(Math.sin(time * 3.2)) * 0.1;
@@ -878,28 +909,31 @@ export function createStage(
     body.rotation.z = Math.sin(time * 0.95) * 0.035;
     const nod = weight("listen") * Math.sin(time * 2.4) * 0.07;
     head.rotation.set(
-      gaze.pitch + nod,
+      gaze.pitch + nod + yes - rush * 0.25,
       gaze.yaw * 0.5 + glance,
-      now.tilt + Math.sin(time * 0.9) * 0.03,
+      now.tilt + Math.sin(time * 0.9) * 0.03 + wink * 0.25,
     );
 
     const blink = time % 3.6 < 0.13 ? 0.12 : 1;
     const smiling = Math.max(
       smooth(clamp01((0.9 - now.eye) / 0.3)),
-      Math.min(1, reacting * 3),
+      Math.min(1, cheering * 3),
     );
     const eyeShift = MathUtils.clamp(gaze.yaw * 0.16, -0.12, 0.12);
+    const wide = 1 + hover * 0.25 + Math.abs(rush) * 0.5;
     for (const eye of eyes) {
       eye.open.position.set(eye.x + eyeShift, -0.02 - gaze.pitch * 0.12, 0.6);
       eye.smile.position.x = eye.x + eyeShift;
+      // A wink closes just one eye.
+      const shut = eye.x > 0 ? 1 - wink * 0.92 : 1;
       eye.open.scale.set(
         1,
-        Math.max(0.0001, now.eye * blink * (1 - smiling)),
+        Math.max(0.0001, now.eye * wide * blink * shut * (1 - smiling)),
         1,
       );
       eye.smile.scale.setScalar(Math.max(0.0001, smiling));
     }
-    tip.scale.setScalar(1 + Math.sin(time * 4) * 0.18);
+    tip.scale.setScalar(1 + Math.sin(time * 4) * 0.18 + hover * 0.6);
     jet.scale.set(
       1 + Math.sin(time * 11) * 0.08,
       1 + Math.sin(time * 13) * 0.14,
@@ -935,18 +969,28 @@ export function createStage(
       (cur.name === "hero" && t < 0.5 ? (time % 7 < 2.6 ? 1 : 0) : 1);
     waving += (wantsWave - waving) * 0.08;
     if (waving > 0.01) targetR = mixVec(targetR, [1.25, 1.1, 0.3], waving);
-    if (reacting > 0.01) {
+    if (kind === 3) {
+      // Hands tuck in for the somersault, so it turns as one piece.
+      targetL = mixVec(targetL, [-0.55, 0.25, 0.3], reacting);
+      targetR = mixVec(targetR, [0.55, 0.25, 0.3], reacting);
+    } else if (cheering > 0.01) {
       targetL = [
-        targetL[0] - reacting * 0.2,
-        targetL[1] + reacting * 0.95,
+        targetL[0] - cheering * 0.2,
+        targetL[1] + cheering * 0.95,
         targetL[2],
       ];
       targetR = [
-        targetR[0] + reacting * 0.2,
-        targetR[1] + reacting * 0.95,
+        targetR[0] + cheering * 0.2,
+        targetR[1] + cheering * 0.95,
         targetR[2],
       ];
+    } else if (kind === 2) {
+      targetR = mixVec(targetR, [0.85, 0.55, 1.1], reacting); // a thumbs-up toward the visitor
+    } else if (kind === 4) {
+      targetR = mixVec(targetR, [1.25, 1.15, 0.3], reacting);
     }
+    targetL = [targetL[0], targetL[1] + rush * 0.7, targetL[2]];
+    targetR = [targetR[0], targetR[1] + rush * 0.7, targetR[2]];
     if (flip > 0.02) {
       targetL = [targetL[0] - flip * 0.25, targetL[1] + flip * 0.6, targetL[2]];
       targetR = [targetR[0] + flip * 0.25, targetR[1] + flip * 0.6, targetR[2]];
@@ -964,7 +1008,9 @@ export function createStage(
       hand.r[2],
     );
     handR.rotation.z =
-      waving * Math.sin(time * 7) * 0.45 - weight("team") * (narrow ? 0 : 1.1);
+      waving * Math.sin(time * 7) * 0.45 -
+      weight("team") * (narrow ? 0 : 1.1) +
+      wink * Math.sin(time * 9) * 0.5;
     handL.rotation.x = handR.rotation.x = -give * 0.5;
 
     // A soft light under the robot, where the page is dark.

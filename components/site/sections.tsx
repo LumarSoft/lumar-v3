@@ -220,7 +220,7 @@ export function Contact() {
               rel="noopener noreferrer"
               className="link mt-8 inline-flex items-center gap-3 text-lg font-bold"
             >
-              <WhatsAppIcon className="size-6" />
+              <WhatsAppIcon className="size-6 text-[#1fa855]" />
               +54 9 341 569 0470
             </a>
           </div>
@@ -418,7 +418,7 @@ export function FloatingWhatsApp() {
       rel="noopener noreferrer"
       aria-label="Hablar por WhatsApp"
       tabIndex={show ? 0 : -1}
-      className="fixed bottom-5 right-5 z-40 grid size-14 place-items-center rounded-full bg-[#25d366] text-[var(--ink)] shadow-[0_10px_30px_rgb(37_211_102/0.35)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-110"
+      className="fixed bottom-5 right-5 z-40 grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_10px_30px_rgb(37_211_102/0.35)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-110"
       style={{
         opacity: show ? 1 : 0,
         transform: show ? undefined : "translateY(24px) scale(0.6)",
