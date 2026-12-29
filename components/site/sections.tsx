@@ -5,7 +5,7 @@ import { NAV, TEAM } from "@/lib/site-content";
 import { faqs } from "@/lib/data/faq";
 import { testimonials } from "@/lib/data/testimonials";
 import { SITE, whatsappUrl } from "@/lib/site";
-import { Arrow, CtaLink, Eyebrow, WhatsAppIcon } from "./bits";
+import { Arrow, Eyebrow, WhatsAppIcon } from "./bits";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP, useScrollTo } from "./motion";
 
 /* ─── Testimonials ─────────────────────────────────────────── */

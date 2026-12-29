@@ -99,7 +99,7 @@ export function Story() {
           <div className="beat-stage">
             <div className="beat-copy">
               <p className="mono flex items-center gap-3">
-                <span className="text-[var(--orange)]" data-accent>
+                <span className="text-[var(--accent)]" data-accent>
                   0{i + 1} / 0{STORY.length}
                 </span>
                 <span className="text-[var(--mute)]">{beat.label}</span>

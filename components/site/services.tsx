@@ -296,6 +296,7 @@ export function Services() {
       <div className="svc-pin" data-staged={staged}>
         <div className="wrap svc-wrap">
           <header className="svc-head">
+            <h2 className="sr-only">Servicios</h2>
             <Eyebrow index="Servicios">Lo que desarrollamos para vos</Eyebrow>
           </header>
 

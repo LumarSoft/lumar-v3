@@ -72,44 +72,10 @@ export const POLISEND_CHAT: ChatMsg[] = [
   { kind: "event", time: "07:44", text: "Denuncia cargada en el panel" },
 ];
 
+/** What the Polisend case adds on top of the common fields. */
 export const POLISEND = {
-  url: "https://polisend.com.ar",
-  kicker: "Caso 01 · Producto propio",
-  tagline: "El WhatsApp de una productora de seguros, atendiendo solo.",
-  intro:
-    "Polisend es un bot de WhatsApp con inteligencia artificial y un panel de gestión para productores asesores de seguros. Reconoce a cada asegurado por DNI o patente y resuelve en el chat lo que le llena el día a la oficina: denuncias de siniestro con fotos, cuotas, documentación y cotizaciones. Lo que necesita una persona llega ordenado al panel.",
   origin:
     "Empezó como un desarrollo a medida para una productora de seguros. Lo convertimos en un producto que hoy puede contratar cualquier productora.",
-  problem: [
-    "Cientos de asegurados.",
-    "Un solo WhatsApp.",
-    "Y del otro lado, una persona.",
-  ],
-  meta: [
-    { k: "Qué es", v: "Bot de WhatsApp con IA + panel de gestión" },
-    { k: "Para quién", v: "Productores asesores de seguros" },
-    { k: "Integrado con", v: "Triunfo Seguros y Sancor Seguros" },
-    { k: "Nuestro rol", v: "Diseño, desarrollo y mantenimiento" },
-  ],
-  figures: [
-    {
-      value: "24/7",
-      label: "Atiende fines de semana, feriados y fuera de horario",
-    },
-    {
-      value: "8",
-      label:
-        "Ramos para cotizar: auto, moto, bici, bolso, comercio, hogar, personas y praxis",
-    },
-    {
-      value: "2×",
-      label: "Sincronizaciones por día de la cartera con la compañía",
-    },
-    {
-      value: "4",
-      label: "Coberturas por cotización, de la más barata a la más completa",
-    },
-  ],
   groups: [
     {
       title: "En el chat",
@@ -148,29 +114,6 @@ export const POLISEND = {
       ],
     },
   ],
-  flow: [
-    { name: "Asegurado", tag: "WhatsApp" },
-    { name: "Bot", tag: "Flujos guiados + IA" },
-    { name: "API", tag: "Una plataforma, muchas productoras" },
-    { name: "Panel", tag: "El equipo de la productora" },
-  ],
-  sources: [
-    "Triunfo Seguros",
-    "Sancor Seguros",
-    "InfoAuto",
-    "WhatsApp Business",
-  ],
-  stack: [
-    "Next.js 16",
-    "React 19",
-    "TypeScript",
-    "NestJS",
-    "Prisma",
-    "MySQL",
-    "WhatsApp Cloud API",
-    "TanStack Query",
-    "GSAP",
-  ],
 } as const;
 
 /* ─── Other cases ──────────────────────────────────────────── */
@@ -190,8 +133,6 @@ export type CaseStudy = {
   impact: string[];
   stack: string[];
   image: string;
-  /** Taller captures scroll inside the frame. */
-  tall?: boolean;
   /** Width / height of a capture that should show whole, e.g. "2 / 1". */
   ratio?: string;
   thumbs?: { src: string; label: string }[];
@@ -323,7 +264,6 @@ export const CASES: CaseStudy[] = [
       "Nodemailer",
     ],
     image: "/casos/uesevi.jpg",
-    tall: true,
     url: "https://uesevi.org.ar",
     glow: "59 130 246",
   },
@@ -345,7 +285,6 @@ export const CASES: CaseStudy[] = [
     ],
     stack: [],
     image: "/casos/flyspirits.jpg",
-    tall: true,
     url: "https://flyspirits.com.ar",
     glow: "224 122 63",
   },

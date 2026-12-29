@@ -26,8 +26,11 @@ export default function Home() {
       <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
       <SiteMotion>
         <MotionFlag />
+        <a href="#contenido" className="skip">
+          Saltar al contenido
+        </a>
         <Nav />
-        <main>
+        <main id="contenido">
           <Story />
           <Services />
           <Voices />

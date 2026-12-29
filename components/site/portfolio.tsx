@@ -122,7 +122,26 @@ export function Detail({
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     close.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const panel = close.current?.closest<HTMLElement>(".pdialog");
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab" || !panel) return;
+      // Keep the keyboard inside the panel while it is open.
+      const stops = [
+        ...panel.querySelectorAll<HTMLElement>(
+          "a[href], button:not(.pdialog-back)",
+        ),
+      ];
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
     document.documentElement.style.overflow = "hidden";
     return () => {
@@ -173,6 +192,25 @@ export function Detail({
             <img src={item.image} alt={`Captura de ${item.client}`} />
           </div>
         </div>
+
+        {item.thumbs && (
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            {item.thumbs.map((thumb) => (
+              <figure key={thumb.src} className="browser">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={thumb.src}
+                  alt={`${item.client}: ${thumb.label}`}
+                  loading="lazy"
+                  className="block w-full"
+                />
+                <figcaption className="mono px-3 py-1.5 text-[var(--mute)] [--mono-size:9px]">
+                  {thumb.label}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
 
         <p className="mt-8 text-base leading-relaxed text-[var(--mute)]">
           {item.problem}

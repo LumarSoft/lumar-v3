@@ -158,7 +158,14 @@ const NARROW: Record<string, Pose> = {
 
 const THEMES: Record<
   string,
-  { bg: Vec; fg: string; on: string; mute: string; line: string }
+  {
+    bg: Vec;
+    fg: string;
+    on: string;
+    mute: string;
+    line: string;
+    accent: string;
+  }
 > = {
   ink: {
     bg: [11, 11, 12],
@@ -166,13 +173,16 @@ const THEMES: Record<
     on: "#0b0b0c",
     mute: "#96918a",
     line: "rgb(244 241 234 / 0.14)",
+    accent: "#f97316",
   },
+  // On the light page, orange text needs to be darker to stay readable.
   bone: {
     bg: [244, 241, 234],
     fg: "#0b0b0c",
     on: "#f4f1ea",
     mute: "rgb(11 11 12 / 0.62)",
     line: "rgb(11 11 12 / 0.16)",
+    accent: "#c2410c",
   },
 };
 
@@ -244,7 +254,10 @@ export function createStage(
     antialias: true,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Phones get a lighter canvas: the scene looks the same and costs far less.
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.5 : 2),
+  );
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -536,22 +549,28 @@ export function createStage(
   const loader = new TextureLoader();
   const shots: (Texture | null)[] = SHOTS.map(() => null);
   const planeAspect = (FRAME_W - 0.12) / (FRAME_H - 0.12);
-  SHOTS.forEach((src, i) => {
-    loader.load(src, (texture) => {
-      texture.colorSpace = SRGBColorSpace;
-      const image = texture.image as { width: number; height: number };
-      const aspect = image.width / image.height;
-      // Tall captures show their top; wide ones are centered.
-      if (aspect < planeAspect) {
-        texture.repeat.set(1, aspect / planeAspect);
-        texture.offset.set(0, 1 - aspect / planeAspect);
-      } else {
-        texture.repeat.set(planeAspect / aspect, 1);
-        texture.offset.set((1 - planeAspect / aspect) / 2, 0);
-      }
-      shots[i] = texture;
+  // The captures are only fetched once the story gets near the screen that shows them.
+  let shotsRequested = false;
+  const loadShots = () => {
+    if (shotsRequested) return;
+    shotsRequested = true;
+    SHOTS.forEach((src, i) => {
+      loader.load(src, (texture) => {
+        texture.colorSpace = SRGBColorSpace;
+        const image = texture.image as { width: number; height: number };
+        const aspect = image.width / image.height;
+        // Tall captures show their top; wide ones are centered.
+        if (aspect < planeAspect) {
+          texture.repeat.set(1, aspect / planeAspect);
+          texture.offset.set(0, 1 - aspect / planeAspect);
+        } else {
+          texture.repeat.set(planeAspect / aspect, 1);
+          texture.offset.set((1 - planeAspect / aspect) / 2, 0);
+        }
+        shots[i] = texture;
+      });
     });
-  });
+  };
 
   // --- Score: beats read from the page -----------------------------------
   type Beat = {
@@ -702,6 +721,7 @@ export function createStage(
       root.style.setProperty("--bg-next", `rgb(${b.bg.join(" ")})`);
       root.style.setProperty("--fg", tone.fg);
       root.style.setProperty("--on", tone.on);
+      root.style.setProperty("--accent", tone.accent);
       root.style.setProperty("--mute", tone.mute);
       root.style.setProperty("--line", tone.line);
     }
@@ -715,6 +735,7 @@ export function createStage(
     if (narrow && cur.name === "contact") now.y += (2 * (y - cur.top)) / height;
     const weight = (name: string) =>
       (cur.name === name ? 1 - t : 0) + (next?.name === name ? t : 0);
+    if (cur.name !== "hero" && cur.name !== "listen") loadShots();
 
     pointer.sx += (pointer.x - pointer.sx) * 0.06;
     pointer.sy += (pointer.y - pointer.sy) * 0.06;

@@ -18,6 +18,8 @@
   --line: rgb(244 241 234 / 0.12);
   --orange: #f97316;
   --orange-hot: #ffb26b;
+  /* Orange for small text; the scene darkens it on light chapters. */
+  --accent: var(--orange);
   --pad: clamp(1.25rem, 4vw, 4rem);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -43,6 +45,24 @@
 .lm textarea:focus-visible {
   outline: 2px solid var(--orange);
   outline-offset: 3px;
+}
+
+/* Shown only when reached with the keyboard. */
+.lm .skip {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 90;
+  padding: 0.75rem 1.1rem;
+  border-radius: 999px;
+  background: var(--bone);
+  color: var(--ink);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.lm .skip:focus-visible {
+  transform: none;
 }
 
 /* ─── Type ─────────────────────────────────────────────────── */
@@ -276,6 +296,7 @@
 }
 
 .lm .beat[data-bg="bone"] {
+  --accent: #c2410c;
   --fg: var(--ink);
   --on: var(--bone);
   --mute: rgb(11 11 12 / 0.62);
@@ -363,6 +384,7 @@
 /* Motion: each beat is a tall section whose stage stays put while it plays. */
 .lm.lm-motion .beat,
 .lm.lm-motion .beat[data-bg] {
+  --accent: inherit;
   --fg: inherit;
   --on: inherit;
   --mute: inherit;
@@ -607,38 +629,13 @@
 }
 
 .lm .sheet-ink {
+  --accent: var(--orange);
   --fg: var(--bone);
   --on: var(--ink);
   --mute: #96918a;
   --line: rgb(244 241 234 / 0.12);
   background: var(--ink);
   color: var(--bone);
-}
-
-.lm .sheet-polisend {
-  --p-bg: #f3f5f9;
-  --p-fg: #0b1526;
-  --p-brand: #1f4fe0;
-  --p-mute: #56617a;
-  --p-line: rgb(11 21 38 / 0.1);
-  background: var(--p-bg);
-  color: var(--p-fg);
-}
-
-/* With the scene running, these sections are part of it: the robot shows through. */
-.lm[data-stage="on"] .sheet.scene {
-  --fg: inherit;
-  --on: inherit;
-  --mute: inherit;
-  --line: inherit;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-}
-
-.lm .sheet-paper {
-  background: var(--paper);
-  color: var(--ink);
 }
 
 .lm .wrap {
@@ -1288,6 +1285,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2rem var(--pad) 4rem;
+  --accent: var(--orange);
   --fg: var(--bone);
   --on: var(--ink);
   --mute: #96918a;
@@ -1335,17 +1333,6 @@
   inset: 0 0 auto 0;
   width: 100%;
   height: auto;
-}
-
-/* ─── Pains ────────────────────────────────────────────────── */
-
-.lm .pain-quote {
-  position: relative;
-  display: inline;
-  background-image: linear-gradient(var(--orange), var(--orange));
-  background-repeat: no-repeat;
-  background-position: 0 56%;
-  background-size: calc(var(--strike, 1) * 100%) 0.09em;
 }
 
 .lm .service-plus {

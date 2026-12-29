@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   applicationName: "LumarSoft",
   category: "technology",
   description:
-    "Desarrollo de páginas web, sistemas y aplicaciones a medida. Ecommerce, landing pages, paneles de gestión y software personalizado. Trabajamos en remoto con clientes de Argentina y el mundo. Sin intermediarios, sin vueltas.",
+    "Desarrollo de páginas web, sistemas y aplicaciones a medida desde Rosario. Hablás directamente con quien construye tu proyecto, con plazos claros y sin vueltas.",
   formatDetection: { telephone: true, email: false, address: false },
   appleWebApp: {
     capable: true,
