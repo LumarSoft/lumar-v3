@@ -56,9 +56,6 @@ export function Story() {
       >
         <div className="beat-stage">
           <div className="beat-copy">
-            <p className="hero-in mono mb-6 text-[var(--mute)] md:mb-8">
-              Software a medida · Rosario, Argentina
-            </p>
             <h1 className="display hero-title">
               <span className="line font-[250] opacity-75">
                 <span>{HERO.lines[0]}</span>
@@ -79,19 +76,6 @@ export function Story() {
               <CtaLink href={whatsappUrl()} className="mt-7">
                 {HERO.cta}
               </CtaLink>
-              <dl className="mt-10 grid max-w-md grid-cols-3 gap-6 md:gap-10">
-                {HERO.stats.map((stat) => (
-                  <div key={stat.label}>
-                    <dd className="display text-3xl md:text-5xl">
-                      {stat.value}
-                      <span className="dot">{stat.suffix}</span>
-                    </dd>
-                    <dt className="mono mt-2 text-[var(--mute)] [--mono-size:10px]">
-                      {stat.label}
-                    </dt>
-                  </div>
-                ))}
-              </dl>
             </div>
           </div>
           <p className="beat-hint mono text-[var(--mute)]">

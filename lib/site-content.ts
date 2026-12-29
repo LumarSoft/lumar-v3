@@ -4,11 +4,6 @@ export const HERO = {
   lines: ["Eso que imaginás", "para tu empresa,", "lo construimos."],
   sub: "Trabajás directamente con el equipo que desarrolla tu proyecto. Plazos claros, sin intermediarios y sin sorpresas al final.",
   cta: "Contanos qué necesitás",
-  stats: [
-    { value: 50, suffix: "+", label: "Proyectos entregados" },
-    { value: 6, suffix: "+", label: "Años de experiencia" },
-    { value: 100, suffix: "%", label: "Trato directo" },
-  ],
 } as const;
 
 /* ─── Polisend ─────────────────────────────────────────────── */
@@ -486,7 +481,7 @@ type Beat = {
   beat: string;
   /** Anchor the menu scrolls to, when the beat opens a part of the page. */
   id?: string;
-  bg: "ink" | "bone" | "orange";
+  bg: "ink" | "bone";
   side: "left" | "right";
   label: string;
   /** Something clients tell us; shown crossed out. Empty when the beat has none. */

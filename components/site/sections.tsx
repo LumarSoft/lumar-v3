@@ -51,7 +51,7 @@ export function Voices() {
                         “{item.text}”
                       </p>
                       <p className="mt-8 flex items-center gap-3">
-                        <span className="grid size-10 flex-none place-items-center rounded-full bg-[var(--orange)] text-sm font-extrabold text-[var(--ink)]">
+                        <span className="grid size-10 flex-none place-items-center rounded-full bg-[var(--orange)] text-sm font-extrabold text-white">
                           {item.name
                             .split(" ")
                             .slice(0, 2)
@@ -176,7 +176,7 @@ export function Contact() {
       id="contacto"
       className="beat beat-flow"
       data-beat="contact"
-      data-bg="orange"
+      data-bg="bone"
     >
       <div className="wrap contact-wrap">
         <p className="mono flex items-center gap-3" data-reveal>

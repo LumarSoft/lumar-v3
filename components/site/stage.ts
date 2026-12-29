@@ -1,10 +1,11 @@
 import {
   ACESFilmicToneMapping,
   AdditiveBlending,
-  CircleGeometry,
+  CanvasTexture,
   ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
+  HemisphereLight,
   Group,
   MathUtils,
   Mesh,
@@ -99,7 +100,14 @@ const WIDE: Record<string, Pose> = {
     rh: [-0.25, 0.5, 0.9],
   }),
   key: pose({ x: 0.48, s: 1.15, ry: -0.18, ...HOLD }),
-  team: pose({ x: -0.06, y: -0.6, s: 0.62, ry: 0.5, wave: 1, eye: 0.55 }),
+  team: pose({
+    x: -0.06,
+    y: -0.6,
+    s: 0.62,
+    ry: 0.55,
+    rh: [1.55, 0.55, 0.4],
+    eye: 0.55,
+  }),
   contact: pose({ x: 0.52, y: -0.1, s: 1.05, ry: -0.3, wave: 1, eye: 0.55 }),
 };
 
@@ -125,25 +133,21 @@ const NARROW: Record<string, Pose> = {
 
 const THEMES: Record<
   string,
-  { bg: Vec; fg: string; mute: string; line: string }
+  { bg: Vec; fg: string; on: string; mute: string; line: string }
 > = {
   ink: {
     bg: [11, 11, 12],
     fg: "#f4f1ea",
+    on: "#0b0b0c",
     mute: "#96918a",
     line: "rgb(244 241 234 / 0.14)",
   },
   bone: {
     bg: [244, 241, 234],
     fg: "#0b0b0c",
+    on: "#f4f1ea",
     mute: "rgb(11 11 12 / 0.62)",
     line: "rgb(11 11 12 / 0.16)",
-  },
-  orange: {
-    bg: [249, 115, 22],
-    fg: "#0b0b0c",
-    mute: "rgb(11 11 12 / 0.72)",
-    line: "rgb(11 11 12 / 0.25)",
   },
 };
 
@@ -236,17 +240,22 @@ export function createStage(
   rimWarm.position.set(-5, 2, -3);
   const rimCool = new PointLight(0xffffff, 40, 30);
   rimCool.position.set(5, 4, -4);
-  scene.add(key, rimWarm, rimCool);
+  scene.add(
+    key,
+    rimWarm,
+    rimCool,
+    new HemisphereLight(0xffffff, 0x1a1a1c, 0.7),
+  );
 
   // --- Materials ---------------------------------------------------------
   const graphite = new MeshStandardMaterial({
-    color: 0x26262a,
-    roughness: 0.38,
-    metalness: 0.75,
+    color: 0x2a2a2f,
+    roughness: 0.36,
+    metalness: 0.78,
   });
   const shell = new MeshStandardMaterial({
     color: 0xf4f1ea,
-    roughness: 0.42,
+    roughness: 0.4,
     metalness: 0.05,
   });
   const glass = new MeshPhysicalMaterial({
@@ -257,65 +266,110 @@ export function createStage(
   });
   const orange = new MeshStandardMaterial({
     color: 0xf97316,
-    roughness: 0.35,
-    metalness: 0.35,
+    roughness: 0.32,
+    metalness: 0.4,
   });
   const glow = new MeshStandardMaterial({
     color: 0xf97316,
     emissive: 0xf97316,
-    emissiveIntensity: 2.6,
+    emissiveIntensity: 2.8,
     roughness: 0.4,
   });
   const dark = new MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.6 });
 
+  type AnyMaterial = MeshStandardMaterial | MeshBasicMaterial;
   const mesh = (
     geometry: ConstructorParameters<typeof Mesh>[0],
-    material: MeshStandardMaterial | MeshBasicMaterial,
+    material: AnyMaterial,
   ) => new Mesh(geometry, material);
+
+  /** A soft round gradient, for the glow and the shadow. */
+  const halo = (inner: string, outer: string) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d")!;
+    const gradient = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, inner);
+    gradient.addColorStop(1, outer);
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 128, 128);
+    return new CanvasTexture(c);
+  };
 
   // --- Robot -------------------------------------------------------------
   const actor = new Group(); // placed and scaled by the pose
-  const robot = new Group(); // turns
+  const robot = new Group(); // turns and leans
   const body = new Group(); // bobs
   actor.add(robot);
   robot.add(body);
   scene.add(actor);
 
   const torso = mesh(box(1.3, 1.25, 0.95, 0.3), graphite);
-  const chest = mesh(box(0.66, 0.4, 0.08, 0.08), glass);
+  const chest = mesh(box(0.7, 0.42, 0.08, 0.08), glass);
   chest.position.set(0, 0.14, 0.46);
-  const chestLight = mesh(box(0.34, 0.07, 0.03, 0.03), glow);
-  chestLight.position.set(0, 0.14, 0.51);
+  // The LumarSoft monogram on its chest.
+  const logo = document.createElement("canvas");
+  logo.width = 256;
+  logo.height = 128;
+  const lg = logo.getContext("2d")!;
+  lg.fillStyle = "#050506";
+  lg.fillRect(0, 0, 256, 128);
+  lg.font = "900 92px system-ui, sans-serif";
+  lg.textAlign = "center";
+  lg.textBaseline = "middle";
+  lg.fillStyle = "#f4f1ea";
+  lg.fillText("L", 100, 70);
+  lg.fillStyle = "#f97316";
+  lg.fillText("S", 154, 70);
+  const logoTexture = new CanvasTexture(logo);
+  logoTexture.colorSpace = SRGBColorSpace;
+  const badge = mesh(
+    new PlaneGeometry(0.6, 0.3),
+    new MeshBasicMaterial({ map: logoTexture, toneMapped: false }),
+  );
+  badge.position.set(0, 0.14, 0.505);
   const belt = mesh(new CylinderGeometry(0.52, 0.44, 0.15, 40), orange);
   belt.position.y = -0.56;
   const base = mesh(new CylinderGeometry(0.43, 0.2, 0.36, 40), graphite);
   base.position.y = -0.82;
   const jet = mesh(
-    new CircleGeometry(0.42, 40),
+    new PlaneGeometry(1.05, 0.75),
     new MeshBasicMaterial({
-      color: 0xf97316,
+      map: halo("rgba(255,170,90,0.7)", "rgba(249,115,22,0)"),
       transparent: true,
-      opacity: 0.55,
       blending: AdditiveBlending,
       depthWrite: false,
     }),
   );
-  jet.rotation.x = Math.PI / 2;
-  jet.position.y = -1.02;
+  jet.position.set(0, -1.12, 0);
   const neck = mesh(new CylinderGeometry(0.16, 0.21, 0.24, 24), dark);
   neck.position.y = 0.72;
-  body.add(torso, chest, chestLight, belt, base, jet, neck);
+  body.add(torso, chest, badge, belt, base, jet, neck);
+  for (const side of [-1, 1]) {
+    const shoulder = mesh(new SphereGeometry(0.17, 24, 24), graphite);
+    shoulder.position.set(side * 0.7, 0.36, 0);
+    const ring = mesh(new TorusGeometry(0.17, 0.025, 10, 28), orange);
+    ring.rotation.y = Math.PI / 2;
+    ring.position.set(side * 0.74, 0.36, 0);
+    body.add(shoulder, ring);
+  }
 
   const head = new Group();
   head.position.y = 1.42;
   const skull = mesh(box(1.58, 1.14, 1.12, 0.36), shell);
   const visor = mesh(box(1.24, 0.68, 0.22, 0.18), glass);
   visor.position.set(0, -0.02, 0.48);
+  // Two sets of eyes: open ones, and arcs for when it smiles.
   const eyeGeometry = box(0.17, 0.27, 0.05, 0.08);
-  const eyeL = mesh(eyeGeometry, glow);
-  const eyeR = mesh(eyeGeometry, glow);
-  eyeL.position.set(-0.27, -0.02, 0.6);
-  eyeR.position.set(0.27, -0.02, 0.6);
+  const smileGeometry = new TorusGeometry(0.105, 0.036, 10, 24, Math.PI);
+  const eyes = [-0.27, 0.27].map((x) => {
+    const open = mesh(eyeGeometry, glow);
+    const smile = mesh(smileGeometry, glow);
+    open.position.set(x, -0.02, 0.6);
+    smile.position.set(x, -0.06, 0.6);
+    head.add(open, smile);
+    return { open, smile, x };
+  });
   const earGeometry = new CylinderGeometry(0.21, 0.21, 0.14, 28);
   const ringGeometry = new TorusGeometry(0.14, 0.03, 12, 32);
   for (const side of [-1, 1]) {
@@ -331,21 +385,46 @@ export function createStage(
   mast.position.set(0.4, 0.76, 0);
   const tip = mesh(new SphereGeometry(0.075, 20, 20), glow);
   tip.position.set(0.4, 1.0, 0);
-  head.add(skull, visor, eyeL, eyeR, mast, tip);
+  head.add(skull, visor, mast, tip);
   body.add(head);
 
+  // A soft shadow that grounds it on light pages.
+  const shadow = mesh(
+    new PlaneGeometry(2.6, 0.55),
+    new MeshBasicMaterial({
+      map: halo("rgba(0,0,0,0.42)", "rgba(0,0,0,0)"),
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  shadow.position.set(0, -1.72, -0.4);
+  actor.add(shadow);
+
   // Hands float free of the body, so they can reach anywhere.
-  const makeHand = () => {
+  const makeHand = (side: number) => {
     const hand = new Group();
     const mitt = mesh(box(0.4, 0.46, 0.3, 0.15), shell);
+    const thumb = mesh(box(0.13, 0.22, 0.16, 0.06), shell);
+    thumb.position.set(-side * 0.24, 0.02, 0.06);
     const cuff = mesh(new CylinderGeometry(0.17, 0.17, 0.12, 24), orange);
     cuff.position.y = -0.3;
-    hand.add(mitt, cuff);
+    hand.add(mitt, thumb, cuff);
     actor.add(hand);
     return hand;
   };
-  const handL = makeHand();
-  const handR = makeHand();
+  const handL = makeHand(-1);
+  const handR = makeHand(1);
+  // The pen it draws the plan with.
+  const pen = new Group();
+  const barrel = mesh(new CylinderGeometry(0.035, 0.035, 0.62, 12), graphite);
+  barrel.position.y = 0.31;
+  const nib = mesh(new SphereGeometry(0.06, 16, 16), glow);
+  nib.position.y = 0.64;
+  pen.add(barrel, nib);
+  pen.position.set(-0.08, 0.1, 0.12);
+  pen.rotation.z = 0.5;
+  handR.add(pen);
+  const PEN_TIP: Vec = [-0.39, 0.66, 0.12];
 
   // --- Props -------------------------------------------------------------
   // What the client says, while the robot listens.
@@ -397,9 +476,8 @@ export function createStage(
     { w: 2.02, h: 0.56, x: 0.49, y: -0.58, material: shell },
   ].map((b) => {
     const block = mesh(box(b.w, b.h, 0.14, 0.06), b.material);
-    block.position.set(b.x, b.y, 0);
     frame.add(block);
-    return block;
+    return { mesh: block, x: b.x, y: b.y };
   });
   const screenMaterial = new MeshBasicMaterial({
     color: 0xffffff,
@@ -500,8 +578,12 @@ export function createStage(
   let shotIndex = -1;
   let themeKey = "";
   let frameId = 0;
+  let flip = 0;
+  let waving = 0;
   const start = performance.now();
   const hand = { l: [...REST_L] as Vec, r: [...REST_R] as Vec };
+  // The robot trails its target a little, which gives its moves some weight.
+  const at = { x: 0, y: 0, s: 1, ready: false };
 
   const render = () => {
     frameId = requestAnimationFrame(render);
@@ -524,7 +606,9 @@ export function createStage(
       y < next.top - height * 1.2;
     canvas.style.visibility = covered ? "hidden" : "visible";
 
-    const active = t > 0.5 && next ? next : cur;
+    // On narrow screens the text shares the column with the robot, so the
+    // outgoing one steps aside sooner.
+    const active = t > (narrow ? 0.2 : 0.5) && next ? next : cur;
     if (active.el !== activeEl) {
       activeEl?.removeAttribute("data-on");
       active.el.setAttribute("data-on", "true");
@@ -543,6 +627,7 @@ export function createStage(
       root.style.setProperty("--bg", `rgb(${a.bg.join(" ")})`);
       root.style.setProperty("--bg-next", `rgb(${b.bg.join(" ")})`);
       root.style.setProperty("--fg", tone.fg);
+      root.style.setProperty("--on", tone.on);
       root.style.setProperty("--mute", tone.mute);
       root.style.setProperty("--line", tone.line);
     }
@@ -559,50 +644,83 @@ export function createStage(
     pointer.sx += (pointer.x - pointer.sx) * 0.06;
     pointer.sy += (pointer.y - pointer.sy) * 0.06;
 
-    // Robot.
-    const unit = ((2 * halfH * 0.46) / 3.2) * now.s;
-    actor.position.set(now.x * halfW, now.y * halfH, 0);
+    // Robot: it follows its mark with a little lag and leans into the move.
+    if (!at.ready)
+      Object.assign(at, { x: now.x, y: now.y, s: now.s, ready: true });
+    const lagX = now.x - at.x;
+    at.x += lagX * 0.12;
+    at.y += (now.y - at.y) * 0.12;
+    at.s += (now.s - at.s) * 0.12;
+    const unit = ((2 * halfH * 0.46) / 3.2) * at.s;
+    actor.position.set(at.x * halfW, at.y * halfH, 0);
     actor.scale.setScalar(unit);
-    robot.rotation.y = now.ry + pointer.sx * 0.5;
-    body.position.y = Math.sin(time * 1.6) * 0.06;
+    // A turn on the way from one moment to the next.
+    const travel = Math.sin(t * Math.PI);
+    robot.rotation.y = now.ry + pointer.sx * 0.5 + travel * 0.4;
+    robot.rotation.z = MathUtils.clamp(-lagX * 2.2, -0.35, 0.35);
+    const lift = weight("contact") * Math.abs(Math.sin(time * 3.2)) * 0.1;
+    body.position.y = Math.sin(time * 1.6) * 0.06 + lift;
+    const nod = weight("listen") * Math.sin(time * 2.4) * 0.07;
     head.rotation.set(
-      pointer.sy * 0.35,
+      pointer.sy * 0.35 + nod,
       pointer.sx * 0.45,
       now.tilt + Math.sin(time * 0.9) * 0.02,
     );
+
     const blink = time % 3.6 < 0.13 ? 0.12 : 1;
-    const open = now.eye * blink;
-    eyeL.scale.set(now.eye < 1 ? 1.25 : 1, open, 1);
-    eyeR.scale.set(now.eye < 1 ? 1.25 : 1, open, 1);
-    eyeL.position.x = -0.27 + pointer.sx * 0.1;
-    eyeR.position.x = 0.27 + pointer.sx * 0.1;
+    const smiling = smooth(clamp01((0.9 - now.eye) / 0.3));
+    for (const eye of eyes) {
+      const x = eye.x + pointer.sx * 0.1;
+      eye.open.position.x = x;
+      eye.smile.position.x = x;
+      eye.open.scale.set(
+        1,
+        Math.max(0.0001, now.eye * blink * (1 - smiling)),
+        1,
+      );
+      eye.smile.scale.setScalar(Math.max(0.0001, smiling));
+    }
     tip.scale.setScalar(1 + Math.sin(time * 4) * 0.18);
-    jet.scale.setScalar(1 + Math.sin(time * 9) * 0.06);
+    jet.scale.set(
+      1 + Math.sin(time * 11) * 0.08,
+      1 + Math.sin(time * 13) * 0.14,
+      1,
+    );
+    shadow.scale.setScalar(1 - body.position.y * 1.5);
 
     // Props.
     const frameAt: Vec = narrow ? [0, -2.6, 0] : [-3.05, 0.3, 0];
     const drawn = weight("draw") * p + weight("build") + weight("show");
     const filled = weight("build") * p + weight("show");
     const shown = weight("show");
+    const frameScale = Math.max(0.0001, smooth(clamp01(now.frame)));
 
+    flip *= 0.9;
     frame.position.set(...frameAt);
-    frame.scale.setScalar(Math.max(0.0001, smooth(clamp01(now.frame))));
-    frame.rotation.y = narrow ? 0 : 0.16;
+    frame.scale.setScalar(frameScale);
+    frame.rotation.y = (narrow ? 0 : 0.16) + flip * 0.7;
     const penAt = drawn / 0.85;
     edges.forEach((edge, k) => {
       const amount = Math.max(0.0001, clamp01(penAt * 4 - k));
       if (edge.horizontal) edge.pivot.scale.x = amount;
       else edge.pivot.scale.y = amount;
     });
+    const step = filled * (blocks.length + 0.6);
     blocks.forEach((block, k) => {
-      const amount = clamp01(filled * (blocks.length + 0.6) - k);
-      // A small overshoot, like a piece clicking into place.
+      const amount = smooth(clamp01(step - k));
+      // Each piece leaves the hand that places it and clicks into its slot.
+      const rest = k % 2 === 0 ? REST_R : REST_L;
+      const fromX = (rest[0] - frameAt[0]) / frameScale;
+      const fromY = (rest[1] - frameAt[1]) / frameScale;
+      block.mesh.position.set(
+        mix(fromX, block.x, amount),
+        mix(fromY, block.y, amount),
+        mix(0.9, 0.06, amount),
+      );
+      block.mesh.rotation.z = (1 - amount) * 0.6;
       const pop =
-        amount < 1
-          ? smooth(amount) * (1 + 0.25 * Math.sin(amount * Math.PI))
-          : 1;
-      block.scale.setScalar(Math.max(0.0001, pop * (1 - shown)));
-      block.position.z = 0.06 + (1 - smooth(amount)) * 1.2;
+        amount < 1 ? amount * (1 + 0.2 * Math.sin(amount * Math.PI)) : 1;
+      block.mesh.scale.setScalar(Math.max(0.0001, pop * (1 - shown)));
     });
     bezel.scale.setScalar(Math.max(0.0001, shown));
     const index = Math.min(
@@ -610,12 +728,13 @@ export function createStage(
       Math.floor(clamp01(cur.name === "show" ? p : 0) * SHOTS.length),
     );
     if (shown > 0.01 && index !== shotIndex && shots[index]) {
+      if (shotIndex !== -1) flip = 1; // the screen turns as the case changes
       shotIndex = index;
       screenMaterial.map = shots[index];
       screenMaterial.needsUpdate = true;
       options.onShot?.(index);
     }
-    screenMaterial.opacity = screenMaterial.map ? shown : 0;
+    screenMaterial.opacity = screenMaterial.map ? shown * (1 - flip * 0.6) : 0;
 
     bubble.position.set(
       narrow ? -1.5 : -1.95,
@@ -628,43 +747,46 @@ export function createStage(
         (dot.position.y = Math.max(0, Math.sin(time * 5 - k * 0.7)) * 0.12),
     );
 
-    keyProp.position.set(-0.4, -0.2 + Math.sin(time * 1.8) * 0.04, 1.2);
+    // The key comes toward the visitor as the beat plays.
+    const give = weight("key") * smooth(p);
+    keyProp.position.set(
+      -0.4,
+      -0.2 + Math.sin(time * 1.8) * 0.04,
+      1.2 + give * 1.1,
+    );
     keyProp.rotation.set(0.1, Math.sin(time * 1.1) * 0.5, -0.5);
-    keyProp.scale.setScalar(Math.max(0.0001, smooth(clamp01(now.key)) * 0.75));
+    keyProp.scale.setScalar(
+      Math.max(0.0001, smooth(clamp01(now.key)) * (0.75 + give * 0.3)),
+    );
 
     // Hands: the pose, plus whatever the beat has them doing.
-    let targetL = now.lh;
-    let targetR = now.rh;
+    let targetL: Vec = [now.lh[0], now.lh[1], now.lh[2] + give * 0.9];
+    let targetR: Vec = [now.rh[0], now.rh[1], now.rh[2] + give * 0.9];
     const drawing = weight("draw");
     if (drawing > 0.01) {
       const [px, py] = outlinePoint(penAt);
-      targetR = mixVec(
-        targetR,
-        [frameAt[0] + px, frameAt[1] + py, 0.45],
-        drawing,
-      );
-    }
-    const building = weight("build");
-    if (building > 0.01) {
-      const beat = filled * (blocks.length + 0.6);
-      const block = blocks[Math.min(blocks.length - 1, Math.floor(beat))];
-      const reach = Math.sin((beat % 1) * Math.PI);
-      const at: Vec = [
-        frameAt[0] + block.position.x,
-        frameAt[1] + block.position.y,
-        0.7,
+      const tipAt: Vec = [
+        frameAt[0] + px - PEN_TIP[0],
+        frameAt[1] + py - PEN_TIP[1],
+        0.3,
       ];
-      const useRight = Math.floor(beat) % 2 === 0;
-      if (useRight) targetR = mixVec(targetR, at, building * reach);
-      else targetL = mixVec(targetL, at, building * reach);
+      targetR = mixVec(targetR, tipAt, drawing);
     }
-    if (now.wave > 0.01) {
-      targetR = mixVec(
-        targetR,
-        [1.25, 1.1 + Math.sin(time * 6) * 0.05, 0.3],
-        now.wave,
-      );
+    pen.scale.setScalar(Math.max(0.0001, smooth(clamp01(drawing * 1.6))));
+    const building = weight("build");
+    if (building > 0.01 && step < blocks.length) {
+      const block = blocks[Math.floor(step)];
+      const reach = Math.sin((step % 1) * Math.PI) * building;
+      const slot: Vec = [frameAt[0] + block.x, frameAt[1] + block.y, 0.7];
+      if (Math.floor(step) % 2 === 0) targetR = mixVec(targetR, slot, reach);
+      else targetL = mixVec(targetL, slot, reach);
     }
+    // In the hero it waves hello now and then; at the end it keeps waving.
+    const wantsWave =
+      now.wave *
+      (cur.name === "hero" && t < 0.5 ? (time % 7 < 2.6 ? 1 : 0) : 1);
+    waving += (wantsWave - waving) * 0.08;
+    if (waving > 0.01) targetR = mixVec(targetR, [1.25, 1.1, 0.3], waving);
     hand.l = mixVec(hand.l, targetL, 0.14);
     hand.r = mixVec(hand.r, targetR, 0.14);
     handL.position.set(
@@ -677,12 +799,13 @@ export function createStage(
       hand.r[1] + Math.sin(time * 1.7 + 1) * 0.04,
       hand.r[2],
     );
-    handR.rotation.z = now.wave * Math.sin(time * 7) * 0.45;
-    handL.rotation.z = 0;
+    handR.rotation.z =
+      waving * Math.sin(time * 7) * 0.45 - weight("team") * (narrow ? 0 : 1.1);
+    handL.rotation.x = handR.rotation.x = -give * 0.5;
 
     // A soft light under the robot, where the page is dark.
-    root.style.setProperty("--rx", `${((now.x + 1) / 2) * 100}%`);
-    root.style.setProperty("--ry", `${((1 - now.y) / 2) * 100}%`);
+    root.style.setProperty("--rx", `${((at.x + 1) / 2) * 100}%`);
+    root.style.setProperty("--ry", `${((1 - at.y) / 2) * 100}%`);
 
     renderer.render(scene, camera);
   };

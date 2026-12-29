@@ -62,7 +62,7 @@ export function Nav() {
         className="nav"
         data-hidden={hidden && !open}
         style={
-          open ? { mixBlendMode: "normal", color: "var(--ink)" } : undefined
+          open ? { mixBlendMode: "normal", color: "var(--bone)" } : undefined
         }
       >
         <a
@@ -146,12 +146,10 @@ export function Nav() {
             href={whatsappUrl("Hola, quiero contarles mi proyecto.")}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn self-start !bg-[var(--ink)] !text-[var(--bone)]"
+            className="btn self-start"
           >
             Hablemos por WhatsApp
-            <span className="btn-ico !bg-[var(--orange)] !text-[var(--ink)]">
-              →
-            </span>
+            <span className="btn-ico">→</span>
           </a>
           <p className="mono opacity-70">
             Rosario, Argentina · Respondemos en menos de 24 hs

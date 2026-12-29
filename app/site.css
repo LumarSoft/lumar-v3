@@ -33,7 +33,7 @@
 
 .lm ::selection {
   background: var(--orange);
-  color: var(--ink);
+  color: #fff;
 }
 
 .lm a:focus-visible,
@@ -92,15 +92,13 @@
   height: 3.5rem;
   padding: 0 0.5rem 0 1.6rem;
   border-radius: 999px;
-  background: var(--orange);
-  color: var(--ink);
+  background: var(--fg, var(--bone));
+  color: var(--on, var(--ink));
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.01em;
   white-space: nowrap;
-  transition:
-    background-color 0.4s var(--ease),
-    color 0.4s var(--ease);
+  transition: scale 0.5s var(--ease);
 }
 
 .lm .btn-ico {
@@ -109,13 +107,13 @@
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--bone);
+  background: var(--orange);
+  color: #fff;
   transition: transform 0.6s var(--ease);
 }
 
 .lm .btn:hover {
-  background: var(--bone);
+  scale: 1.03;
 }
 
 .lm .btn:hover .btn-ico {
@@ -202,8 +200,10 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 6.5rem var(--pad) 2.5rem;
-  background: var(--orange);
-  color: var(--ink);
+  --fg: var(--bone);
+  --on: var(--ink);
+  background: var(--ink);
+  color: var(--bone);
   clip-path: inset(0 0 100% 0);
   visibility: hidden;
   transition:
@@ -276,16 +276,11 @@
 }
 
 .lm .beat[data-bg="bone"] {
+  --fg: var(--ink);
+  --on: var(--bone);
   --mute: rgb(11 11 12 / 0.62);
   --line: rgb(11 11 12 / 0.16);
   background: var(--bone);
-  color: var(--ink);
-}
-
-.lm .beat[data-bg="orange"] {
-  --mute: rgb(11 11 12 / 0.72);
-  --line: rgb(11 11 12 / 0.25);
-  background: var(--orange);
   color: var(--ink);
 }
 
@@ -368,6 +363,8 @@
 /* Motion: each beat is a tall section whose stage stays put while it plays. */
 .lm.lm-motion .beat,
 .lm.lm-motion .beat[data-bg] {
+  --fg: inherit;
+  --on: inherit;
   --mute: inherit;
   --line: inherit;
   height: 230svh;
@@ -376,8 +373,8 @@
   color: inherit;
 }
 
-.lm.lm-motion .beat-hero {
-  height: 170svh;
+.lm.lm-motion .beat.beat-hero[data-bg] {
+  height: 190svh;
 }
 
 .lm.lm-motion .beat.beat-flow {
@@ -573,6 +570,8 @@
 }
 
 .lm .sheet-ink {
+  --fg: var(--bone);
+  --on: var(--ink);
   --mute: #96918a;
   --line: rgb(244 241 234 / 0.12);
   background: var(--ink);
@@ -591,11 +590,6 @@
 
 .lm .sheet-paper {
   background: var(--paper);
-  color: var(--ink);
-}
-
-.lm .sheet-orange {
-  background: var(--orange);
   color: var(--ink);
 }
 
@@ -899,6 +893,7 @@
   margin-left: 0.6cqw;
   border-radius: 50%;
   background: var(--orange);
+  color: #fff;
   font-size: 1.7cqw;
   font-style: normal;
 }
@@ -1310,7 +1305,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2rem var(--pad) 4rem;
+  --fg: var(--bone);
+  --on: var(--ink);
+  --mute: #96918a;
+  --line: rgb(244 241 234 / 0.12);
   background: var(--ink-2);
+  color: var(--bone);
   box-shadow: -1px 0 0 var(--line);
   animation: lm-slide 0.7s var(--ease) both;
 }
