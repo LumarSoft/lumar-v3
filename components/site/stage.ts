@@ -560,6 +560,8 @@ export function createStage(
     theme: string;
     top: number;
     height: number;
+    /** Where the text starts inside the beat's stage, in px; null when it has no stage. */
+    free: number | null;
   };
   let beats: Beat[] = [];
   let width = 0;
@@ -584,20 +586,64 @@ export function createStage(
         theme: el.dataset.bg ?? "ink",
         top: el.getBoundingClientRect().top + window.scrollY,
         height: el.offsetHeight,
+        free: el.querySelector<HTMLElement>(".beat-copy")?.offsetTop ?? null,
       }),
     );
   };
   measure();
 
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+  // The robot can be clicked, unless the click belongs to something on the page.
+  const overRobot = (e: PointerEvent) =>
+    Math.hypot(e.clientX - hit.x, e.clientY - hit.y) < hit.r &&
+    !(
+      e.target instanceof Element &&
+      e.target.closest("a, button, input, textarea, label, [role=dialog]")
+    );
   const onMove = (e: PointerEvent) => {
     pointer.x = e.clientX / width - 0.5;
     pointer.y = e.clientY / height - 0.5;
+    root.style.cursor = overRobot(e) ? "pointer" : "";
   };
+  const onDown = (e: PointerEvent) => {
+    if (!overRobot(e)) return;
+    reactAt = (performance.now() - start) / 1000;
+    reactKind = (reactKind + 1) % 2;
+  };
+  window.addEventListener("pointerdown", onDown);
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("resize", measure);
   const observer = new ResizeObserver(measure);
   observer.observe(root);
+
+  /**
+   * On narrow screens the robot shares the column with the text, so it is
+   * placed and sized to fill the room between the menu and where the text
+   * starts, whatever the height of the screen.
+   */
+  const place = (base: Pose, beat: Beat): Pose => {
+    if (!narrow || beat.free === null || beat.name === "contact") return base;
+    const withFrame =
+      beat.name === "draw" || beat.name === "build" || beat.name === "show";
+    const above = 2.5; // units from the robot's center to the tip of its antenna
+    const below = withFrame ? 3.8 : 1.35; // down to the frame's edge, or to its thruster
+    const pxPerUnit = (height * 0.46) / 3.2;
+    const menu = 76;
+    const room = Math.max(140, beat.free - menu - 24);
+    const scale = Math.min(
+      beat.name === "listen" ? 0.72 : withFrame ? 0.6 : 0.68,
+      room / ((above + below) * pxPerUnit),
+      (width * 0.86) / (3.6 * pxPerUnit),
+    );
+    const used = (above + below) * pxPerUnit * scale;
+    const center = menu + 12 + (room - used) / 2 + above * pxPerUnit * scale;
+    return {
+      ...base,
+      x: beat.name === "listen" ? 0.14 : 0,
+      y: 1 - (2 * center) / height,
+      s: scale,
+    };
+  };
 
   let activeEl: HTMLElement | null = null;
   let shotIndex = -1;
@@ -605,6 +651,9 @@ export function createStage(
   let frameId = 0;
   let flip = 0;
   let waving = 0;
+  let reactAt = -10;
+  let reactKind = 0;
+  const hit = { x: -999, y: -999, r: 0 };
   const start = performance.now();
   const hand = { l: [...REST_L] as Vec, r: [...REST_R] as Vec };
   // The robot trails its target a little, which gives its moves some weight.
@@ -653,8 +702,8 @@ export function createStage(
     root.style.setProperty("--wipe", wipe.toFixed(3));
 
     const table = narrow ? NARROW : WIDE;
-    const from = table[cur.name] ?? table.hero;
-    const to = next ? (table[next.name] ?? from) : from;
+    const from = place(table[cur.name] ?? table.hero, cur);
+    const to = next ? place(table[next.name] ?? table.hero, next) : from;
     const now = mixPose(from, to, t);
     // On narrow screens the closing section scrolls, and the robot goes up with it.
     if (narrow && cur.name === "contact") now.y += (2 * (y - cur.top)) / height;
@@ -750,14 +799,28 @@ export function createStage(
     const follow =
       weight("draw") * (penX / FRAME_W) * 0.5 +
       weight("build") * (slot.x / FRAME_W) * 0.35;
+    // Clicked: it either spins with a jump or bounces twice, arms up and smiling.
+    const since = clamp01((time - reactAt) / 1.15);
+    const reacting = since < 1 ? Math.sin(since * Math.PI) : 0;
+    const spin = reactKind === 0 && since < 1 ? Math.PI * 2 * smooth(since) : 0;
+    const hop =
+      reactKind === 0
+        ? reacting * 0.7
+        : since < 1
+          ? Math.abs(Math.sin(since * Math.PI * 2)) * 0.45
+          : 0;
     const driftX = Math.sin(time * 0.7) * 0.1 + follow;
-    const driftY = Math.sin(time * 1.1) * 0.08 + travel * 0.45 + flip * 0.25;
+    const driftY =
+      Math.sin(time * 1.1) * 0.08 + travel * 0.45 + flip * 0.25 + hop;
     actor.position.set(
       at.x * halfW + driftX * unit,
       at.y * halfH + driftY * unit,
       0,
     );
     actor.scale.setScalar(unit);
+    hit.x = ((actor.position.x / halfW + 1) / 2) * width;
+    hit.y = ((1 - (actor.position.y + 0.6 * unit) / halfH) / 2) * height;
+    hit.r = (unit / (2 * halfH)) * height * 1.7;
 
     // Where it looks: at what it is doing, and at the pointer when it is free.
     // Each focus is a point next to the robot plus how much it holds its gaze.
@@ -801,7 +864,7 @@ export function createStage(
     const glance =
       Math.sin(time * 0.5) * Math.sin(time * 0.23) * 0.14 * (1 - hold);
 
-    robot.rotation.y = now.ry * (1 - hold) + gaze.yaw * 0.55;
+    robot.rotation.y = now.ry * (1 - hold) + gaze.yaw * 0.55 + spin;
     robot.rotation.z =
       MathUtils.clamp(-lagX * 2.2, -0.35, 0.35) +
       Math.sin(time * 1.3) * 0.03 -
@@ -821,7 +884,10 @@ export function createStage(
     );
 
     const blink = time % 3.6 < 0.13 ? 0.12 : 1;
-    const smiling = smooth(clamp01((0.9 - now.eye) / 0.3));
+    const smiling = Math.max(
+      smooth(clamp01((0.9 - now.eye) / 0.3)),
+      Math.min(1, reacting * 3),
+    );
     const eyeShift = MathUtils.clamp(gaze.yaw * 0.16, -0.12, 0.12);
     for (const eye of eyes) {
       eye.open.position.set(eye.x + eyeShift, -0.02 - gaze.pitch * 0.12, 0.6);
@@ -869,6 +935,18 @@ export function createStage(
       (cur.name === "hero" && t < 0.5 ? (time % 7 < 2.6 ? 1 : 0) : 1);
     waving += (wantsWave - waving) * 0.08;
     if (waving > 0.01) targetR = mixVec(targetR, [1.25, 1.1, 0.3], waving);
+    if (reacting > 0.01) {
+      targetL = [
+        targetL[0] - reacting * 0.2,
+        targetL[1] + reacting * 0.95,
+        targetL[2],
+      ];
+      targetR = [
+        targetR[0] + reacting * 0.2,
+        targetR[1] + reacting * 0.95,
+        targetR[2],
+      ];
+    }
     if (flip > 0.02) {
       targetL = [targetL[0] - flip * 0.25, targetL[1] + flip * 0.6, targetL[2]];
       targetR = [targetR[0] + flip * 0.25, targetR[1] + flip * 0.6, targetR[2]];
@@ -903,6 +981,8 @@ export function createStage(
       cancelAnimationFrame(frameId);
       observer.disconnect();
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
+      root.style.cursor = "";
       window.removeEventListener("resize", measure);
       activeEl?.removeAttribute("data-on");
       pmrem.dispose();

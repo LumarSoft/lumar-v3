@@ -134,7 +134,7 @@ export function Story() {
                       <Arrow className="size-3.5" />
                     </span>
                   </button>
-                  <ul className="mono mt-6 flex flex-wrap gap-x-5 gap-y-2">
+                  <ul className="show-list mono mt-6 flex flex-wrap gap-x-5 gap-y-2">
                     {CASES.map((item, n) => (
                       <li key={item.id}>
                         <button

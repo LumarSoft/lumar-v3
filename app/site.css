@@ -547,6 +547,17 @@
     justify-content: flex-end;
   }
 
+  .lm .beat-word {
+    font-size: min(10vw, 2.7rem);
+  }
+
+  /* The cases beat carries the most text; on a phone it keeps only what the
+     screen above needs, so the robot and its screen get the room. */
+  .lm.lm-motion .beat[data-beat="show"] .beat-body,
+  .lm.lm-motion .beat[data-beat="show"] .show-list {
+    display: none;
+  }
+
   /* Room at the top of the closing section for the robot. */
   .lm[data-stage="on"] .beat.beat-flow {
     padding-top: 46svh;
