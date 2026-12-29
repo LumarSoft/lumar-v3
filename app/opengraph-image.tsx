@@ -4,7 +4,7 @@ export const alt = "LumarSoft — Desarrollo Web y Software a Medida";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const BRAND = "#DA8037";
+const BRAND = "#F97316";
 
 export default function OgImage() {
   return new ImageResponse(
@@ -18,7 +18,7 @@ export default function OgImage() {
         backgroundColor: "#09090b",
         padding: "72px",
         backgroundImage:
-          "radial-gradient(circle at 50% 0%, rgba(218,128,55,0.18), transparent 55%)",
+          "radial-gradient(circle at 50% 0%, rgba(249,115,22,0.2), transparent 55%)",
       }}
     >
       {/* Top row: location chip */}
@@ -52,24 +52,25 @@ export default function OgImage() {
         <div
           style={{
             display: "flex",
-            fontSize: "84px",
+            fontSize: "62px",
+            fontWeight: 400,
+            color: "#a1a1aa",
+            lineHeight: 1.1,
+          }}
+        >
+          Eso que imaginás para tu empresa,
+        </div>
+        <div
+          style={{
+            display: "flex",
+            fontSize: "118px",
             fontWeight: 800,
             color: "#fafafa",
             lineHeight: 1.05,
           }}
         >
-          Software que se entrega.
-        </div>
-        <div
-          style={{
-            display: "flex",
-            fontSize: "84px",
-            fontWeight: 800,
-            color: "#71717a",
-            lineHeight: 1.05,
-          }}
-        >
-          No que se promete.
+          lo construimos
+          <span style={{ color: BRAND }}>.</span>
         </div>
         <div
           style={{

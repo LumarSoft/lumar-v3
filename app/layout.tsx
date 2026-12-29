@@ -2,7 +2,6 @@ import type React from "react";
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
-import { LenisProvider } from "@/components/providers/lenis-provider";
 import { SITE } from "@/lib/site";
 import { buildJsonLd } from "@/lib/structured-data";
 import "./globals.css";
@@ -105,10 +104,6 @@ export default function RootLayout({
   return (
     <html lang="es" className="dark">
       <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Instrument+Sans:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -119,7 +114,7 @@ export default function RootLayout({
       >
         {/* Film grain — subtle premium texture across the whole site */}
         <div className="noise-overlay" aria-hidden="true" />
-        <LenisProvider>{children}</LenisProvider>
+        {children}
         <Analytics />
       </body>
     </html>
