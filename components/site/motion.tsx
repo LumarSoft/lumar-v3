@@ -36,7 +36,11 @@ export function SiteMotion({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!window.matchMedia(MOTION_OK).matches) return;
 
-    const lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 1, autoRaf: false });
+    const lenis = new Lenis({
+      lerp: 0.14,
+      wheelMultiplier: 1.15,
+      autoRaf: false,
+    });
     lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);

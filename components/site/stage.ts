@@ -101,8 +101,8 @@ const WIDE: Record<string, Pose> = {
   }),
   key: pose({ x: 0.48, s: 1.15, ry: -0.18, ...HOLD }),
   team: pose({
-    x: -0.06,
-    y: -0.6,
+    x: 0.14,
+    y: -0.56,
     s: 0.62,
     ry: 0.55,
     rh: [1.55, 0.55, 0.4],
@@ -146,7 +146,8 @@ const NARROW: Record<string, Pose> = {
   }),
   draw: pose({ x: 0, y: 0.77, s: 0.37, ry: 0, frame: 1, eye: 0.85 }),
   build: pose({ x: 0, y: 0.77, s: 0.37, ry: 0, frame: 1, eye: 0.9 }),
-  show: pose({ x: 0, y: 0.77, s: 0.37, ry: 0, frame: 1 }),
+  // The case is a card on the page here, so the 3D screen stays away.
+  show: pose({ x: 0.22, y: 0.7, s: 0.4, ry: 0 }),
   key: pose({ x: 0, y: 0.5, s: 0.6, ry: 0, ...HOLD }),
   team: pose({ x: 0, y: 0.62, s: 0.44, ry: 0, wave: 1, eye: 0.55 }),
   // On narrow screens these sections fill the column, so the robot waits above.
@@ -155,6 +156,42 @@ const NARROW: Record<string, Pose> = {
   faq: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
   contact: pose({ x: 0, y: 0.5, s: 0.46, ry: 0, wave: 1, eye: 0.55 }),
 };
+
+/**
+ * Poses it tries on while it has nothing to do: where each hand goes, how the
+ * head tilts and how open the eyes are.
+ */
+const IDLE: { l: Vec; r: Vec; tilt: number; eye: number }[] = [
+  { l: [-0.72, -0.3, 0.5], r: [0.72, -0.3, 0.5], tilt: 0, eye: 1 }, // hands on hips
+  { l: [0.25, -0.05, 0.75], r: [0.38, 0.82, 0.85], tilt: 0.18, eye: 0.9 }, // thinking, hand on chin
+  { l: [0.32, 0.12, 0.8], r: [-0.32, 0.02, 0.86], tilt: -0.06, eye: 0.8 }, // arms crossed
+  { l: [-1.35, 1.55, 0.2], r: [1.35, 1.55, 0.2], tilt: 0, eye: 0.5 }, // a good stretch
+  { l: REST_L, r: [0.55, 1.72, 0.75], tilt: -0.1, eye: 1.15 }, // hand over the eyes, looking far
+  { l: [-0.3, 0.55, 0.9], r: [0.3, 0.55, 0.9], tilt: 0.08, eye: 1.1 }, // hands together, expectant
+];
+
+/** How far it wanders on its own in each moment, as a fraction of the viewport. */
+const WANDER: Record<string, number> = {
+  hero: 0.05,
+  listen: 0.015,
+  draw: 0.008,
+  build: 0.008,
+  show: 0.02,
+  key: 0.02,
+  team: 0.03,
+  services: 0.02,
+  voices: 0.04,
+  faq: 0.03,
+  contact: 0.05,
+};
+
+/** Where it perches around the services window, one spot per service. */
+const PERCHES: [number, number][] = [
+  [0, 0], // over the top right corner of the window
+  [-0.5, 0.04], // over its top left corner
+  [-0.18, -1.34], // hanging below it
+  [-0.8, -1.32], // down by the text
+];
 
 const THEMES: Record<
   string,
@@ -643,13 +680,14 @@ export function createStage(
    */
   const place = (base: Pose, beat: Beat): Pose => {
     if (!narrow || beat.free === null || beat.name === "contact") return base;
-    const withFrame =
-      beat.name === "draw" || beat.name === "build" || beat.name === "show";
+    const withFrame = beat.name === "draw" || beat.name === "build";
+    // Over the cases card it may dip behind its top edge, as if peeking.
+    const peek = beat.name === "show" ? 64 : 0;
     const above = 2.5; // units from the robot's center to the tip of its antenna
     const below = withFrame ? 4.5 : 1.35; // down past the frame and the hand that draws it, or to its thruster
     const pxPerUnit = (height * 0.46) / 3.2;
     const menu = 76;
-    const room = Math.max(140, beat.free - menu - 48); // leaves air above the text
+    const room = Math.max(140, beat.free - menu - 48 + peek); // leaves air above the text
     const scale = Math.min(
       beat.name === "listen" ? 0.72 : withFrame ? 0.6 : 0.68,
       room / ((above + below) * pxPerUnit),
@@ -659,7 +697,7 @@ export function createStage(
     const center = menu + 12 + (room - used) / 2 + above * pxPerUnit * scale;
     return {
       ...base,
-      x: beat.name === "listen" ? 0.14 : 0,
+      x: beat.name === "listen" ? 0.14 : beat.name === "show" ? 0.3 : 0,
       y: 1 - (2 * center) / height,
       s: scale,
     };
@@ -685,6 +723,7 @@ export function createStage(
   // The robot trails its target a little, which gives its moves some weight.
   const at = { x: 0, y: 0, s: 1, ready: false };
   const gaze = { yaw: 0, pitch: 0 };
+  const vel = { x: 0, y: 0, px: 0, py: 0 };
 
   const render = () => {
     frameId = requestAnimationFrame(render);
@@ -737,6 +776,90 @@ export function createStage(
     const weight = (name: string) =>
       (cur.name === name ? 1 - t : 0) + (next?.name === name ? t : 0);
     if (cur.name !== "hero" && cur.name !== "listen") loadShots();
+
+    // It does not stand still. Every moment has a route that plays with the
+    // scroll (it comes closer, crosses over, changes perch), and on top of that
+    // it wanders a little on its own.
+    const routeOf = (name: string, q: number): Vec => {
+      switch (name) {
+        case "hero":
+          return [-0.06 * q, -0.05 * q, 0];
+        case "listen":
+          return [-0.06 * q, 0.06 * q, 0.2 * q];
+        case "show":
+          return [
+            Math.sin(q * Math.PI * 5) * 0.035,
+            Math.cos(q * Math.PI * 5) * 0.05,
+            0,
+          ];
+        case "key":
+          return [0.14 * (1 - q), 0.1 * (1 - q), -0.35 * (1 - smooth(q))];
+        case "team":
+          // It comes up from below and settles beside the photo.
+          return [
+            0.06 * Math.sin(q * Math.PI),
+            -0.4 * (1 - smooth(clamp01(q * 2))),
+            0,
+          ];
+        case "services": {
+          const f = Math.min(PERCHES.length - 1.001, q * PERCHES.length);
+          const a = PERCHES[Math.floor(f)];
+          const b = PERCHES[Math.min(PERCHES.length - 1, Math.floor(f) + 1)];
+          const hop = smooth(clamp01(((f % 1) - 0.7) / 0.3));
+          return [mix(a[0], b[0], hop), mix(a[1], b[1], hop), 0];
+        }
+        case "voices":
+          return [0, 0.25 - 0.6 * q, 0];
+        case "faq":
+          return [Math.sin(time * 0.45) * 0.1, 0, 0];
+        case "contact":
+          return [Math.cos(time * 0.6) * 0.05, Math.sin(time * 0.6) * 0.07, 0];
+        default:
+          return [0, 0, 0];
+      }
+    };
+    const route = mixVec(
+      routeOf(cur.name, p),
+      next ? routeOf(next.name, 0) : routeOf(cur.name, p),
+      t,
+    );
+    const reach = narrow ? 0.3 : 1; // on narrow screens there is far less room to roam
+    const wander =
+      mix(WANDER[cur.name] ?? 0.02, WANDER[next?.name ?? cur.name] ?? 0.02, t) *
+      (narrow ? 0.5 : 1);
+    now.x +=
+      route[0] * reach +
+      (Math.sin(time * 0.37) * 0.5 +
+        Math.sin(time * 0.61 + 1.3) * 0.3 +
+        Math.sin(time * 1.07 + 4) * 0.2) *
+        wander;
+    now.y +=
+      route[1] * reach +
+      (Math.sin(time * 0.43 + 2) * 0.5 +
+        Math.sin(time * 0.71) * 0.3 +
+        Math.sin(time * 1.19 + 1) * 0.2) *
+        wander;
+    if (!narrow) now.s *= 1 + route[2];
+
+    // With nothing to do, it tries on a pose for a few seconds, then another.
+    const CYCLE = 6.5;
+    const idlePose = IDLE[Math.floor(time / CYCLE) % IDLE.length];
+    const phase = time % CYCLE;
+    const busy =
+      weight("draw") +
+      weight("build") +
+      weight("listen") +
+      weight("key") +
+      (narrow ? 0 : weight("team")) +
+      (time - reactAt < 1.15 ? 1 : 0) +
+      waving +
+      Math.abs(rush) * 3;
+    const idle =
+      smooth(clamp01((phase - 1.2) / 0.7)) *
+      (1 - smooth(clamp01((phase - 4.8) / 0.7))) *
+      clamp01(1 - busy);
+    now.tilt += idle * idlePose.tilt;
+    now.eye = mix(now.eye, idlePose.eye, idle);
 
     pointer.sx += (pointer.x - pointer.sx) * 0.06;
     pointer.sy += (pointer.y - pointer.sy) * 0.06;
@@ -867,15 +990,45 @@ export function createStage(
     if (bornAt < 0) bornAt = time;
     const k = clamp01((time - bornAt) / 1.5) - 1;
     const arriving = -(2.70158 * k * k * k + 1.70158 * k * k);
+    // It uses the whole space. Between moments it flies a wide arc across the
+    // screen, alternately swooping toward the camera and off into the distance,
+    // and while it waits it circles in depth.
+    const toward = i % 2 === 0;
+    const sweep =
+      -Math.sign(at.x || 1) * travel * (narrow ? 0.16 : 0.4) * halfW;
+    const orbit =
+      weight("hero") +
+      weight("contact") +
+      weight("voices") * 0.6 +
+      weight("faq") * 0.6;
+    const depth =
+      travel * (toward ? 5 : -10) * (narrow ? 0.4 : 1) +
+      Math.sin(time * 0.31) * 1.3 +
+      Math.sin(time * 0.25) * 2.6 * orbit * (narrow ? 0.4 : 1);
     actor.position.set(
-      at.x * halfW + driftX * unit,
+      at.x * halfW +
+        driftX * unit +
+        sweep +
+        Math.cos(time * 0.25) * 0.05 * halfW * orbit,
       at.y * halfH + driftY * unit - arriving * halfH * 2.2,
-      0,
+      depth,
     );
+    // A barrel roll on the passes that come close to the camera.
+    const roll = toward && t > 0 && t < 1 ? smooth(t) * Math.PI * 2 : 0;
     actor.scale.setScalar(unit);
-    hit.x = ((actor.position.x / halfW + 1) / 2) * width;
-    hit.y = ((1 - (actor.position.y + 0.6 * unit) / halfH) / 2) * height;
-    hit.r = (unit / (2 * halfH)) * height * 1.7;
+    // It banks into its own movement and turns toward where it is going.
+    vel.x += ((actor.position.x - vel.px) / dt / halfW - vel.x) * 0.15;
+    vel.y += ((actor.position.y - vel.py) / dt / halfH - vel.y) * 0.15;
+    vel.px = actor.position.x;
+    vel.py = actor.position.y;
+    const bank = MathUtils.clamp(-vel.x * 0.45, -0.4, 0.4);
+    const heading = MathUtils.clamp(vel.x * 0.7, -0.6, 0.6);
+    // Where it is on screen, for clicks: nearer means bigger and further from the center.
+    const near = DIST / (DIST - depth);
+    hit.x = (((actor.position.x * near) / halfW + 1) / 2) * width;
+    hit.y =
+      ((1 - ((actor.position.y + 0.6 * unit) * near) / halfH) / 2) * height;
+    hit.r = (unit / (2 * halfH)) * height * 1.7 * near;
 
     // Where it looks: at what it is doing, and at the pointer when it is free.
     // Each focus is a point next to the robot plus how much it holds its gaze.
@@ -920,11 +1073,13 @@ export function createStage(
       Math.sin(time * 0.5) * Math.sin(time * 0.23) * 0.14 * (1 - hold);
 
     robot.rotation.y =
-      now.ry * (1 - hold) + gaze.yaw * 0.55 + spin + arriving * Math.PI * 1.5;
+      now.ry * (1 - hold) +
+      gaze.yaw * 0.55 +
+      heading * (1 - hold) +
+      spin +
+      arriving * Math.PI * 1.5;
     robot.rotation.z =
-      MathUtils.clamp(-lagX * 2.2, -0.35, 0.35) +
-      Math.sin(time * 1.3) * 0.03 -
-      gaze.yaw * 0.06;
+      roll + bank + Math.sin(time * 1.3) * 0.03 - gaze.yaw * 0.06;
     robot.rotation.x =
       weight("listen") * 0.12 +
       (weight("draw") + weight("build")) * 0.08 -
@@ -962,9 +1117,10 @@ export function createStage(
       eye.smile.scale.setScalar(Math.max(0.0001, smiling));
     }
     tip.scale.setScalar(1 + Math.sin(time * 4) * 0.18 + hover * 0.6);
+    const thrust = Math.min(1.2, Math.hypot(vel.x, vel.y) * 1.6);
     jet.scale.set(
-      1 + Math.sin(time * 11) * 0.08,
-      1 + Math.sin(time * 13) * 0.14,
+      1 + Math.sin(time * 11) * 0.08 + thrust * 0.3,
+      1 + Math.sin(time * 13) * 0.14 + thrust,
       1,
     );
     shadow.scale.setScalar(1 - body.position.y * 1.5);
@@ -972,6 +1128,10 @@ export function createStage(
     // Hands: the pose, plus whatever the beat has them doing.
     let targetL: Vec = [now.lh[0], now.lh[1], now.lh[2] + give * 0.9];
     let targetR: Vec = [now.rh[0], now.rh[1], now.rh[2] + give * 0.9];
+    if (idle > 0.01) {
+      targetL = mixVec(targetL, idlePose.l, idle);
+      targetR = mixVec(targetR, idlePose.r, idle);
+    }
     const drawing = weight("draw");
     if (drawing > 0.01) {
       const [px, py] = outlinePoint(penAt);
