@@ -123,6 +123,8 @@ export function Faq() {
             </a>
             .
           </p>
+          {/* Free room under the heading, where the robot stands on wide screens. */}
+          <div className="robot-spot" data-robot-spot aria-hidden="true" />
         </div>
 
         <div>

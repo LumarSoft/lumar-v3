@@ -127,6 +127,7 @@ export function Nav() {
           </button>
         </div>
       </header>
+      <div className="nav-shade" aria-hidden="true" />
 
       <div id="menu" className="menu" data-open={open} inert={!open}>
         <nav className="flex flex-col gap-1" aria-label="Menú">
