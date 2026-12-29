@@ -89,13 +89,13 @@ const WIDE: Record<string, Pose> = {
     eye: 1.25,
     bubble: 1,
   }),
-  draw: pose({ x: 0.74, s: 0.82, ry: 0.6, frame: 1, eye: 0.85 }),
-  build: pose({ x: 0.74, s: 0.82, ry: 0.6, frame: 1, eye: 0.9 }),
+  draw: pose({ x: 0.74, s: 0.82, ry: -0.5, frame: 1, eye: 0.85 }),
+  build: pose({ x: 0.74, s: 0.82, ry: -0.5, frame: 1, eye: 0.9 }),
   show: pose({
     x: 0.74,
     y: -0.12,
     s: 0.82,
-    ry: 0.55,
+    ry: -0.45,
     frame: 1,
     rh: [-0.25, 0.5, 0.9],
   }),
@@ -107,6 +107,35 @@ const WIDE: Record<string, Pose> = {
     ry: 0.55,
     rh: [1.55, 0.55, 0.4],
     eye: 0.55,
+  }),
+  // After the story it stays around: peeking over the services window,
+  // presenting the cases, listening to clients and thinking over the questions.
+  services: pose({ x: 0.8, y: 0.66, s: 0.4, ry: -0.55, tilt: 0.08 }),
+  cases: pose({
+    x: 0.8,
+    y: -0.12,
+    s: 0.56,
+    ry: -0.5,
+    lh: [-1.5, 0.45, 0.4],
+    eye: 0.55,
+  }),
+  voices: pose({
+    x: 0.82,
+    y: 0.34,
+    s: 0.42,
+    ry: -0.4,
+    tilt: 0.18,
+    rh: [0.98, 1.45, 0.35],
+    eye: 1.2,
+  }),
+  faq: pose({
+    x: -0.6,
+    y: -0.5,
+    s: 0.48,
+    ry: 0.35,
+    tilt: 0.22,
+    rh: [0.4, 0.8, 0.85],
+    eye: 0.9,
   }),
   contact: pose({ x: 0.52, y: -0.1, s: 1.05, ry: -0.3, wave: 1, eye: 0.55 }),
 };
@@ -128,6 +157,11 @@ const NARROW: Record<string, Pose> = {
   show: pose({ x: 0, y: 0.77, s: 0.37, ry: 0, frame: 1 }),
   key: pose({ x: 0, y: 0.5, s: 0.6, ry: 0, ...HOLD }),
   team: pose({ x: 0, y: 0.62, s: 0.44, ry: 0, wave: 1, eye: 0.55 }),
+  // On narrow screens these sections fill the column, so the robot waits above.
+  services: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
+  cases: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
+  voices: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
+  faq: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
   contact: pose({ x: 0.52, y: 0.84, s: 0.34, ry: -0.3, wave: 1, eye: 0.55 }),
 };
 
@@ -584,6 +618,7 @@ export function createStage(
   const hand = { l: [...REST_L] as Vec, r: [...REST_R] as Vec };
   // The robot trails its target a little, which gives its moves some weight.
   const at = { x: 0, y: 0, s: 1, ready: false };
+  const gaze = { yaw: 0, pitch: 0 };
 
   const render = () => {
     frameId = requestAnimationFrame(render);
@@ -598,13 +633,6 @@ export function createStage(
     const next = beats[i + 1];
     const p = clamp01((y - cur.top) / Math.max(1, cur.height - height));
     const t = next ? smooth(clamp01((y - (next.top - height)) / height)) : 0;
-
-    // Between the story and the contact beat the page covers the scene.
-    const covered =
-      !!next &&
-      y > cur.top + cur.height + height * 0.2 &&
-      y < next.top - height * 1.2;
-    canvas.style.visibility = covered ? "hidden" : "visible";
 
     // On narrow screens the text shares the column with the robot, so the
     // outgoing one steps aside sooner.
@@ -632,7 +660,6 @@ export function createStage(
       root.style.setProperty("--line", tone.line);
     }
     root.style.setProperty("--wipe", wipe.toFixed(3));
-    if (covered) return;
 
     const table = narrow ? NARROW : WIDE;
     const from = table[cur.name] ?? table.hero;
@@ -643,50 +670,6 @@ export function createStage(
 
     pointer.sx += (pointer.x - pointer.sx) * 0.06;
     pointer.sy += (pointer.y - pointer.sy) * 0.06;
-
-    // Robot: it follows its mark with a little lag and leans into the move.
-    if (!at.ready)
-      Object.assign(at, { x: now.x, y: now.y, s: now.s, ready: true });
-    const lagX = now.x - at.x;
-    at.x += lagX * 0.12;
-    at.y += (now.y - at.y) * 0.12;
-    at.s += (now.s - at.s) * 0.12;
-    const unit = ((2 * halfH * 0.46) / 3.2) * at.s;
-    actor.position.set(at.x * halfW, at.y * halfH, 0);
-    actor.scale.setScalar(unit);
-    // A turn on the way from one moment to the next.
-    const travel = Math.sin(t * Math.PI);
-    robot.rotation.y = now.ry + pointer.sx * 0.5 + travel * 0.4;
-    robot.rotation.z = MathUtils.clamp(-lagX * 2.2, -0.35, 0.35);
-    const lift = weight("contact") * Math.abs(Math.sin(time * 3.2)) * 0.1;
-    body.position.y = Math.sin(time * 1.6) * 0.06 + lift;
-    const nod = weight("listen") * Math.sin(time * 2.4) * 0.07;
-    head.rotation.set(
-      pointer.sy * 0.35 + nod,
-      pointer.sx * 0.45,
-      now.tilt + Math.sin(time * 0.9) * 0.02,
-    );
-
-    const blink = time % 3.6 < 0.13 ? 0.12 : 1;
-    const smiling = smooth(clamp01((0.9 - now.eye) / 0.3));
-    for (const eye of eyes) {
-      const x = eye.x + pointer.sx * 0.1;
-      eye.open.position.x = x;
-      eye.smile.position.x = x;
-      eye.open.scale.set(
-        1,
-        Math.max(0.0001, now.eye * blink * (1 - smiling)),
-        1,
-      );
-      eye.smile.scale.setScalar(Math.max(0.0001, smiling));
-    }
-    tip.scale.setScalar(1 + Math.sin(time * 4) * 0.18);
-    jet.scale.set(
-      1 + Math.sin(time * 11) * 0.08,
-      1 + Math.sin(time * 13) * 0.14,
-      1,
-    );
-    shadow.scale.setScalar(1 - body.position.y * 1.5);
 
     // Props.
     const frameAt: Vec = narrow ? [0, -2.6, 0] : [-3.05, 0.3, 0];
@@ -759,6 +742,114 @@ export function createStage(
       Math.max(0.0001, smooth(clamp01(now.key)) * (0.75 + give * 0.3)),
     );
 
+    // Robot: it follows its mark with a little lag, drifts while idle, hops
+    // between moments and moves along with whatever it is working on.
+    if (!at.ready)
+      Object.assign(at, { x: now.x, y: now.y, s: now.s, ready: true });
+    const lagX = now.x - at.x;
+    at.x += lagX * 0.12;
+    at.y += (now.y - at.y) * 0.12;
+    at.s += (now.s - at.s) * 0.12;
+    const unit = ((2 * halfH * 0.46) / 3.2) * at.s;
+    const travel = Math.sin(t * Math.PI);
+    const [penX, penY] = outlinePoint(penAt);
+    const slot = blocks[Math.min(blocks.length - 1, Math.floor(step))];
+    const follow =
+      weight("draw") * (penX / FRAME_W) * 0.5 +
+      weight("build") * (slot.x / FRAME_W) * 0.35;
+    const driftX = Math.sin(time * 0.7) * 0.1 + follow;
+    const driftY = Math.sin(time * 1.1) * 0.08 + travel * 0.45 + flip * 0.25;
+    actor.position.set(
+      at.x * halfW + driftX * unit,
+      at.y * halfH + driftY * unit,
+      0,
+    );
+    actor.scale.setScalar(unit);
+
+    // Where it looks: at what it is doing, and at the pointer when it is free.
+    // Each focus is a point next to the robot plus how much it holds its gaze.
+    const focusOf = (name: string): Vec => {
+      switch (name) {
+        case "listen":
+          return [-1.95, 1.85, 0.6];
+        case "draw":
+          return [frameAt[0] + penX, frameAt[1] + penY, 1];
+        case "build":
+          return [frameAt[0] + slot.x, frameAt[1] + slot.y, 1];
+        case "show":
+          return [frameAt[0], frameAt[1], 0.85];
+        case "key":
+          return [-0.2, 0.3, 0.6 * (1 - give)];
+        case "team":
+          return narrow ? [0, -2, 0.5] : [3.6, 2.4, 0.9];
+        case "services":
+          return [-2.6, -1.6, 0.75];
+        case "cases":
+          return [-3.6, 0.4, 0.85];
+        case "voices":
+          return [-3.2, -1.4, 0.75];
+        case "faq":
+          return [3.4, 0.8, 0.8];
+        default:
+          return [0, 1.2, 0];
+      }
+    };
+    const focus = mixVec(
+      focusOf(cur.name),
+      next ? focusOf(next.name) : focusOf(cur.name),
+      t,
+    );
+    const hold = focus[2];
+    gaze.yaw +=
+      (mix(pointer.sx * 0.9, Math.atan2(focus[0], 3.2), hold) - gaze.yaw) * 0.1;
+    gaze.pitch +=
+      (mix(pointer.sy * 0.5, -Math.atan2(focus[1] - 1.42, 3.4), hold) -
+        gaze.pitch) *
+      0.1;
+    // When nothing holds its attention it glances around.
+    const glance =
+      Math.sin(time * 0.5) * Math.sin(time * 0.23) * 0.14 * (1 - hold);
+
+    robot.rotation.y = now.ry * (1 - hold) + gaze.yaw * 0.55;
+    robot.rotation.z =
+      MathUtils.clamp(-lagX * 2.2, -0.35, 0.35) +
+      Math.sin(time * 1.3) * 0.03 -
+      gaze.yaw * 0.06;
+    robot.rotation.x =
+      weight("listen") * 0.12 + (weight("draw") + weight("build")) * 0.08;
+    const press =
+      weight("build") * Math.abs(Math.sin((step % 1) * Math.PI)) * 0.1;
+    const lift = weight("contact") * Math.abs(Math.sin(time * 3.2)) * 0.1;
+    body.position.y = Math.sin(time * 1.9) * 0.09 + lift + press;
+    body.rotation.z = Math.sin(time * 0.95) * 0.035;
+    const nod = weight("listen") * Math.sin(time * 2.4) * 0.07;
+    head.rotation.set(
+      gaze.pitch + nod,
+      gaze.yaw * 0.5 + glance,
+      now.tilt + Math.sin(time * 0.9) * 0.03,
+    );
+
+    const blink = time % 3.6 < 0.13 ? 0.12 : 1;
+    const smiling = smooth(clamp01((0.9 - now.eye) / 0.3));
+    const eyeShift = MathUtils.clamp(gaze.yaw * 0.16, -0.12, 0.12);
+    for (const eye of eyes) {
+      eye.open.position.set(eye.x + eyeShift, -0.02 - gaze.pitch * 0.12, 0.6);
+      eye.smile.position.x = eye.x + eyeShift;
+      eye.open.scale.set(
+        1,
+        Math.max(0.0001, now.eye * blink * (1 - smiling)),
+        1,
+      );
+      eye.smile.scale.setScalar(Math.max(0.0001, smiling));
+    }
+    tip.scale.setScalar(1 + Math.sin(time * 4) * 0.18);
+    jet.scale.set(
+      1 + Math.sin(time * 11) * 0.08,
+      1 + Math.sin(time * 13) * 0.14,
+      1,
+    );
+    shadow.scale.setScalar(1 - body.position.y * 1.5);
+
     // Hands: the pose, plus whatever the beat has them doing.
     let targetL: Vec = [now.lh[0], now.lh[1], now.lh[2] + give * 0.9];
     let targetR: Vec = [now.rh[0], now.rh[1], now.rh[2] + give * 0.9];
@@ -787,16 +878,20 @@ export function createStage(
       (cur.name === "hero" && t < 0.5 ? (time % 7 < 2.6 ? 1 : 0) : 1);
     waving += (wantsWave - waving) * 0.08;
     if (waving > 0.01) targetR = mixVec(targetR, [1.25, 1.1, 0.3], waving);
+    if (flip > 0.02) {
+      targetL = [targetL[0] - flip * 0.25, targetL[1] + flip * 0.6, targetL[2]];
+      targetR = [targetR[0] + flip * 0.25, targetR[1] + flip * 0.6, targetR[2]];
+    }
     hand.l = mixVec(hand.l, targetL, 0.14);
     hand.r = mixVec(hand.r, targetR, 0.14);
     handL.position.set(
       hand.l[0],
-      hand.l[1] + Math.sin(time * 1.7) * 0.04,
+      hand.l[1] + Math.sin(time * 1.7) * 0.07,
       hand.l[2],
     );
     handR.position.set(
       hand.r[0],
-      hand.r[1] + Math.sin(time * 1.7 + 1) * 0.04,
+      hand.r[1] + Math.sin(time * 1.7 + 1) * 0.07,
       hand.r[2],
     );
     handR.rotation.z =

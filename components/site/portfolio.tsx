@@ -297,7 +297,12 @@ export function Portfolio() {
   }, [filter]);
 
   return (
-    <section id="casos" className="sheet sheet-ink">
+    <section
+      id="casos"
+      className="sheet sheet-ink scene"
+      data-beat="cases"
+      data-bg="ink"
+    >
       <div className="wrap py-24 md:py-36">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -333,7 +338,7 @@ export function Portfolio() {
 
         <div
           ref={grid}
-          className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          className="cases-grid mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
         >
           {CASES.map((item) => {
             const shown = filter === "Todos" || item.tags.includes(filter);

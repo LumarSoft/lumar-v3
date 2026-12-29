@@ -15,7 +15,12 @@ export function Voices() {
   const rows = [testimonials.slice(0, half), testimonials.slice(half)];
 
   return (
-    <section id="testimonios" className="sheet sheet-ink overflow-hidden">
+    <section
+      id="testimonios"
+      className="sheet sheet-ink scene overflow-hidden"
+      data-beat="voices"
+      data-bg="ink"
+    >
       <div className="wrap pt-24 md:pt-40">
         <Eyebrow index="Testimonios">Lo que dicen</Eyebrow>
         <h2
@@ -85,7 +90,12 @@ export function Faq() {
   const [open, setOpen] = useState(0);
 
   return (
-    <section id="faq" className="sheet sheet-ink">
+    <section
+      id="faq"
+      className="sheet sheet-ink scene"
+      data-beat="faq"
+      data-bg="ink"
+    >
       <div className="wrap grid gap-12 pb-24 md:pb-40 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <Eyebrow index="Preguntas">Antes de empezar</Eyebrow>

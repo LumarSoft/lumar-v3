@@ -588,6 +588,24 @@
   color: var(--p-fg);
 }
 
+/* With the scene running, these sections are part of it: the robot shows through. */
+.lm[data-stage="on"] .sheet.scene {
+  --fg: inherit;
+  --on: inherit;
+  --mute: inherit;
+  --line: inherit;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+}
+
+/* Room beside the cases for the robot that presents them. */
+@media (min-width: 1100px) {
+  .lm[data-stage="on"] .cases-grid {
+    padding-right: 21vw;
+  }
+}
+
 .lm .sheet-paper {
   background: var(--paper);
   color: var(--ink);

@@ -286,7 +286,13 @@ export function Services() {
   };
 
   return (
-    <section ref={root} id="servicios" className="sheet sheet-ink">
+    <section
+      ref={root}
+      id="servicios"
+      className="sheet sheet-ink scene"
+      data-beat="services"
+      data-bg="ink"
+    >
       <div className="svc-pin" data-staged={staged}>
         <div className="wrap svc-wrap">
           <header className="svc-head">
