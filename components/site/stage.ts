@@ -80,17 +80,17 @@ const HOLD: Partial<Pose> = {
 const WIDE: Record<string, Pose> = {
   hero: pose({ x: 0.5, ry: -0.32, wave: 1 }),
   listen: pose({
-    x: 0.5,
-    y: -0.62,
-    s: 1.65,
+    x: 0.58,
+    y: -0.48,
+    s: 1.4,
     ry: -0.22,
     tilt: 0.2,
     rh: [0.98, 1.45, 0.35],
     eye: 1.25,
     bubble: 1,
   }),
-  draw: pose({ x: 0.74, s: 0.82, ry: -0.5, frame: 1, eye: 0.85 }),
-  build: pose({ x: 0.74, s: 0.82, ry: -0.5, frame: 1, eye: 0.9 }),
+  draw: pose({ x: 0.82, s: 0.82, ry: -0.5, frame: 1, eye: 0.85 }),
+  build: pose({ x: 0.82, s: 0.82, ry: -0.5, frame: 1, eye: 0.9 }),
   show: pose({
     x: 0.74,
     y: -0.12,
@@ -169,6 +169,22 @@ const IDLE: { l: Vec; r: Vec; tilt: number; eye: number }[] = [
   { l: REST_L, r: [0.55, 1.72, 0.75], tilt: -0.1, eye: 1.15 }, // hand over the eyes, looking far
   { l: [-0.3, 0.55, 0.9], r: [0.3, 0.55, 0.9], tilt: 0.08, eye: 1.1 }, // hands together, expectant
 ];
+
+/** Seconds the robot takes to fly from one moment to the next. */
+const FLIGHT = 1.25;
+
+/** Seconds each moment takes to play out once the robot is there. */
+const PLAY: Record<string, number> = {
+  draw: 2.2,
+  build: 2.4,
+  key: 1.4,
+  hero: 3,
+  listen: 2.5,
+  team: 2.2,
+};
+
+/** Moments where the scroll itself picks what is shown: which case, which service. */
+const BY_SCROLL = new Set(["show", "services", "voices"]);
 
 /** How far it wanders on its own in each moment, as a fraction of the viewport. */
 const WANDER: Record<string, number> = {
@@ -707,6 +723,12 @@ export function createStage(
   let shotIndex = -1;
   let themeKey = "";
   let frameId = 0;
+  let activeIndex = -1;
+  let prevIndex = 0;
+  let enteredAt = 0;
+  let flights = 0;
+  let flightFrom: Pose | null = null;
+  let lastPose: Pose | null = null;
   let flip = 0;
   let waving = 0;
   let bornAt = -1;
@@ -731,23 +753,53 @@ export function createStage(
     const time = (performance.now() - start) / 1000;
     const y = window.scrollY;
 
-    // Which two beats the scroll sits between, and how far along.
-    let i = 0;
-    for (let k = 0; k < beats.length; k++) if (beats[k].top <= y) i = k;
-    const cur = beats[i];
-    const next = beats[i + 1];
-    const p = clamp01((y - cur.top) / Math.max(1, cur.height - height));
-    const t = next ? smooth(clamp01((y - (next.top - height)) / height)) : 0;
-
+    // The scroll only decides which moment the page is on. Once that changes,
+    // the robot flies there and plays its part on its own clock, at full frame
+    // rate, whether or not the visitor keeps scrolling.
+    const line = y + height * 0.5;
+    let at0 = 0;
+    for (let k = 0; k < beats.length; k++) if (beats[k].top <= line) at0 = k;
     // On narrow screens the text shares the column with the robot, so the
-    // outgoing one steps aside sooner.
-    const active = t > (narrow ? 0.04 : 0.5) && next ? next : cur;
-    if (active.el !== activeEl) {
-      activeEl?.removeAttribute("data-on");
-      active.el.setAttribute("data-on", "true");
-      activeEl = active.el;
+    // outgoing text steps aside as soon as the next section shows up.
+    const textLine = y + height * (narrow ? 0.9 : 0.5);
+    let textAt = 0;
+    for (let k = 0; k < beats.length; k++)
+      if (beats[k].top <= textLine) textAt = k;
+    if (at0 !== activeIndex) {
+      if (activeIndex !== -1 && lastPose) {
+        prevIndex = activeIndex;
+        flightFrom = { ...lastPose };
+        flights++;
+      }
+      activeIndex = at0;
+      enteredAt = time;
     }
-    cur.el.style.setProperty("--p", p.toFixed(3));
+    const act = beats[activeIndex];
+    const flying = flightFrom !== null && time - enteredAt < FLIGHT;
+    // While it flies, `cur` is the moment it leaves and `next` the one it heads to.
+    const cur = flying ? (beats[prevIndex] ?? act) : act;
+    const next = flying ? act : undefined;
+    const t = flying ? smooth((time - enteredAt) / FLIGHT) : 0;
+    /** How far a moment has played, 0 to 1: by the clock, starting once the robot arrives. */
+    const played = (name: string) =>
+      name === act.name
+        ? clamp01(
+            (time - enteredAt - (flightFrom ? FLIGHT * 0.7 : 0)) /
+              (PLAY[name] ?? 2.5),
+          )
+        : 1;
+    /** How far the page has scrolled through a moment; only for what the scroll itself picks. */
+    const scrolled = (beat: Beat) =>
+      clamp01((y - beat.top) / Math.max(1, beat.height - height));
+    const progress = (beat: Beat) =>
+      BY_SCROLL.has(beat.name) ? scrolled(beat) : played(beat.name);
+
+    const reading = beats[textAt].el;
+    if (reading !== activeEl) {
+      activeEl?.removeAttribute("data-on");
+      reading.setAttribute("data-on", "true");
+      activeEl = reading;
+    }
 
     // Page color follows the beat: the next one opens from where the robot is.
     const a = THEMES[cur.theme] ?? THEMES.ink;
@@ -768,14 +820,14 @@ export function createStage(
     root.style.setProperty("--wipe", wipe.toFixed(3));
 
     const table = narrow ? NARROW : WIDE;
-    const from = place(table[cur.name] ?? table.hero, cur);
-    const to = next ? place(table[next.name] ?? table.hero, next) : from;
-    const now = mixPose(from, to, t);
+    const goal = place(table[act.name] ?? table.hero, act);
+    const now: Pose =
+      flying && flightFrom ? mixPose(flightFrom, goal, t) : { ...goal };
     // On narrow screens the closing section scrolls, and the robot goes up with it.
-    if (narrow && cur.name === "contact") now.y += (2 * (y - cur.top)) / height;
+    if (narrow && act.name === "contact") now.y += (2 * (y - act.top)) / height;
     const weight = (name: string) =>
       (cur.name === name ? 1 - t : 0) + (next?.name === name ? t : 0);
-    if (cur.name !== "hero" && cur.name !== "listen") loadShots();
+    if (act.name !== "hero" && act.name !== "listen") loadShots();
 
     // It does not stand still. Every moment has a route that plays with the
     // scroll (it comes closer, crosses over, changes perch), and on top of that
@@ -785,7 +837,8 @@ export function createStage(
         case "hero":
           return [-0.06 * q, -0.05 * q, 0];
         case "listen":
-          return [-0.06 * q, 0.06 * q, 0.2 * q];
+          // It leans in to listen, without covering what it is being told.
+          return [-0.02 * q, 0.04 * q, 0.1 * q];
         case "show":
           return [
             Math.sin(q * Math.PI * 5) * 0.035,
@@ -819,8 +872,10 @@ export function createStage(
       }
     };
     const route = mixVec(
-      routeOf(cur.name, p),
-      next ? routeOf(next.name, 0) : routeOf(cur.name, p),
+      routeOf(cur.name, progress(cur)),
+      next
+        ? routeOf(next.name, progress(next))
+        : routeOf(cur.name, progress(cur)),
       t,
     );
     const reach = narrow ? 0.3 : 1; // on narrow screens there is far less room to roam
@@ -860,14 +915,16 @@ export function createStage(
       clamp01(1 - busy);
     now.tilt += idle * idlePose.tilt;
     now.eye = mix(now.eye, idlePose.eye, idle);
+    lastPose = now;
 
     pointer.sx += (pointer.x - pointer.sx) * 0.06;
     pointer.sy += (pointer.y - pointer.sy) * 0.06;
 
     // Props.
     const frameAt: Vec = narrow ? [0, -2.6, 0] : [-3.05, 0.3, 0];
-    const drawn = weight("draw") * p + weight("build") + weight("show");
-    const filled = weight("build") * p + weight("show");
+    const drawn =
+      weight("draw") * played("draw") + weight("build") + weight("show");
+    const filled = weight("build") * played("build") + weight("show");
     const shown = weight("show");
     const frameScale = Math.max(0.0001, smooth(clamp01(now.frame)));
 
@@ -901,7 +958,7 @@ export function createStage(
     bezel.scale.setScalar(Math.max(0.0001, shown));
     const index = Math.min(
       SHOTS.length - 1,
-      Math.floor(clamp01(cur.name === "show" ? p : 0) * SHOTS.length),
+      Math.floor((act.name === "show" ? scrolled(act) : 0) * SHOTS.length),
     );
     if (shown > 0.01 && index !== shotIndex && shots[index]) {
       if (shotIndex !== -1) flip = 1; // the screen turns as the case changes
@@ -924,7 +981,7 @@ export function createStage(
     );
 
     // The key comes toward the visitor as the beat plays.
-    const give = weight("key") * smooth(p);
+    const give = weight("key") * smooth(played("key"));
     keyProp.position.set(
       -0.4,
       -0.2 + Math.sin(time * 1.8) * 0.04,
@@ -993,7 +1050,7 @@ export function createStage(
     // It uses the whole space. Between moments it flies a wide arc across the
     // screen, alternately swooping toward the camera and off into the distance,
     // and while it waits it circles in depth.
-    const toward = i % 2 === 0;
+    const toward = flights % 2 === 0;
     const sweep =
       -Math.sign(at.x || 1) * travel * (narrow ? 0.16 : 0.4) * halfW;
     const orbit =
