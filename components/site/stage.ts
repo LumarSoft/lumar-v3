@@ -13,6 +13,7 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
+  Plane,
   PlaneGeometry,
   PMREMGenerator,
   PointLight,
@@ -21,7 +22,9 @@ import {
   SRGBColorSpace,
   TextureLoader,
   TorusGeometry,
+  Vector3,
   WebGLRenderer,
+  type Material,
   type Texture,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -496,13 +499,16 @@ export function createStage(
   shadow.position.set(0, -1.72, -0.4);
   actor.add(shadow);
 
-  // Hands float free of the body, so they can reach anywhere.
+  // Hands float free of the body, so they can reach anywhere. They have their
+  // own materials: the body can hide behind a card while they stay in front.
+  const handShell = shell.clone();
+  const handCuff = orange.clone();
   const makeHand = (side: number) => {
     const hand = new Group();
-    const mitt = mesh(box(0.4, 0.46, 0.3, 0.15), shell);
-    const thumb = mesh(box(0.13, 0.22, 0.16, 0.06), shell);
+    const mitt = mesh(box(0.4, 0.46, 0.3, 0.15), handShell);
+    const thumb = mesh(box(0.13, 0.22, 0.16, 0.06), handShell);
     thumb.position.set(-side * 0.24, 0.02, 0.06);
-    const cuff = mesh(new CylinderGeometry(0.17, 0.17, 0.12, 24), orange);
+    const cuff = mesh(new CylinderGeometry(0.17, 0.17, 0.12, 24), handCuff);
     cuff.position.y = -0.3;
     hand.add(mitt, thumb, cuff);
     actor.add(hand);
@@ -630,6 +636,23 @@ export function createStage(
     });
   };
 
+  // --- Hiding behind a card ------------------------------------------------
+  // The canvas can come in front of the page. To still stand behind a card,
+  // whatever falls inside the card's rectangle is not drawn, except the hands.
+  const cover = [0, 1, 2, 3].map(() => new Plane(new Vector3(0, 1, 0), 1e6));
+  renderer.localClippingEnabled = true;
+  const hidden = new Set<Material>();
+  [robot, shadow].forEach((part) =>
+    part.traverse((node) => {
+      const material = (node as Mesh).material;
+      if (material && !Array.isArray(material)) hidden.add(material);
+    }),
+  );
+  hidden.forEach((material) => {
+    material.clippingPlanes = cover;
+    material.clipIntersection = true;
+  });
+
   // --- Score: beats read from the page -----------------------------------
   type Beat = {
     el: HTMLElement;
@@ -640,7 +663,7 @@ export function createStage(
     /** Where the text starts inside the beat's stage, in px; null when it has no stage. */
     free: number | null;
     /** The case card inside the beat's stage, in px; null when the beat has none. */
-    card: { left: number; top: number; width: number } | null;
+    card: { left: number; top: number; width: number; height: number } | null;
     /** Room the section keeps free for the robot on wide screens, if it has any. */
     spot: HTMLElement | null;
   };
@@ -664,9 +687,18 @@ export function createStage(
       const stageEl = el.querySelector<HTMLElement>(".beat-stage");
       const deck = el.querySelector<HTMLElement>(".show-deck");
       if (!stageEl || !deck || !deck.offsetWidth) return null;
-      const a = stageEl.getBoundingClientRect();
-      const b = deck.getBoundingClientRect();
-      return { left: b.left - a.left, top: b.top - a.top, width: b.width };
+      // Read from the layout, so a tilt on the card does not change the numbers.
+      let left = 0;
+      let top = 0;
+      for (
+        let node: HTMLElement | null = deck;
+        node && node !== stageEl;
+        node = node.offsetParent as HTMLElement | null
+      ) {
+        left += node.offsetLeft;
+        top += node.offsetTop;
+      }
+      return { left, top, width: deck.offsetWidth, height: deck.offsetHeight };
     };
     beats = [...root.querySelectorAll<HTMLElement>("[data-beat]")].map(
       (el) => ({
@@ -752,25 +784,13 @@ export function createStage(
           };
         }
       }
-      if (beat.name !== "show" || !beat.card) return base;
-      // Behind the case card, chest level with its top edge, as big as the
-      // room above the card allows. The card scrolls into place and away, and
-      // the robot goes with it.
-      const scale = Math.min(
-        0.62,
-        Math.max(70, beat.card.top - 60) / (2.25 * perUnit),
-      );
-      const scrollY = window.scrollY;
-      const lead =
-        scrollY < beat.top
-          ? beat.top - scrollY
-          : Math.min(0, beat.top + beat.height - height - scrollY);
-      const chest = beat.card.top + lead + 0.25 * perUnit * scale;
+      if (beat.name !== "show" || !grab) return base;
       return {
         ...base,
-        x: (2 * (beat.card.left + beat.card.width * 0.42)) / width - 1,
-        y: 1 - (2 * chest) / height,
-        s: scale,
+        x: (2 * grab.body[0]) / width - 1,
+        y: 1 - (2 * grab.body[1]) / height,
+        s: grab.scale,
+        tilt: grab.side === "left" ? -0.16 * grab.out : 0,
       };
     }
     if (beat.free === null || beat.name === "contact") return base;
@@ -961,6 +981,91 @@ export function createStage(
   };
   let front = false;
 
+  // --- Cases: on a wide screen it holds the case card, from a different place each case ---
+  const GRIPS: { side: "top" | "left"; at: number }[] = [
+    { side: "top", at: 0.72 },
+    { side: "left", at: 0.36 },
+    { side: "top", at: 0.26 },
+    { side: "left", at: 0.68 },
+    { side: "top", at: 0.88 },
+  ];
+  const GRIP_TIME = 1.1; // seconds to let go, duck behind the card and come out elsewhere
+  type Hold = {
+    side: "top" | "left";
+    /** How far it has come out from behind the card, 0 to 1. */
+    out: number;
+    body: Px;
+    scale: number;
+    left: Px | null;
+    right: Px | null;
+    /** The card on screen: left, top, right, bottom. */
+    box: [number, number, number, number];
+  };
+  let grab: Hold | null = null;
+  const grip = { now: 0, from: 0, at: -10 };
+  const holdOf = (beat: Beat, wanted: number, time: number): Hold | null => {
+    const card = beat.card;
+    if (!card) return null;
+    if (wanted !== grip.now && time - grip.at > GRIP_TIME) {
+      grip.from = grip.now;
+      grip.now = wanted;
+      grip.at = time;
+    }
+    const k = clamp01((time - grip.at) / GRIP_TIME);
+    const leaving = k < 0.42;
+    const { side, at } = GRIPS[(leaving ? grip.from : grip.now) % GRIPS.length];
+    const out = leaving ? 1 - smooth(k / 0.42) : smooth((k - 0.42) / 0.58);
+    // The card scrolls into place and away again; the robot goes with it.
+    const scrollY = window.scrollY;
+    const lead =
+      scrollY < beat.top
+        ? beat.top - scrollY
+        : Math.min(0, beat.top + beat.height - height - scrollY);
+    const top = card.top + lead;
+    const perUnit = (height * 0.46) / 3.2;
+    const box: Hold["box"] = [
+      card.left,
+      top,
+      card.left + card.width,
+      top + card.height,
+    ];
+    if (side === "top") {
+      // Over the top edge: chest level with it, as big as the room above allows.
+      const scale = Math.min(
+        0.62,
+        Math.max(70, card.top - 60) / (2.3 * perUnit),
+      );
+      const u = perUnit * scale;
+      const x = card.left + card.width * at;
+      return {
+        side,
+        out,
+        scale,
+        body: [x, mix(top + 3 * u, top + 0.3 * u, out)],
+        left: [x - 0.9 * u, top + 0.08 * u],
+        right: [x + 0.9 * u, top + 0.08 * u],
+        box,
+      };
+    }
+    // Round the left edge: half out, one hand on the edge.
+    // As big as the gap between the text and the card allows.
+    const scale = Math.min(
+      0.6,
+      Math.max(0.3, (card.left - width * 0.385) / (1.65 * perUnit)),
+    );
+    const u = perUnit * scale;
+    const y = top + card.height * at;
+    return {
+      side,
+      out,
+      scale,
+      body: [mix(card.left + 1.5 * u, card.left - 0.55 * u, out), y],
+      left: null,
+      right: [card.left + 0.1 * u, y - 0.75 * u],
+      box,
+    };
+  };
+
   let activeEl: HTMLElement | null = null;
   let shotIndex = -1;
   let themeKey = "";
@@ -1028,11 +1133,56 @@ export function createStage(
     const next = flying ? act : undefined;
     const t = flying ? smooth((time - enteredAt) / FLIGHT) : 0;
     work = !narrow && act.name === "services" ? serviceWork(time) : null;
+    // The case card it holds: the one of the moment it is in, or the one it is just leaving.
+    const showing =
+      narrow || !act
+        ? null
+        : act.name === "show"
+          ? act
+          : flying && cur.name === "show" && t < 0.5
+            ? cur
+            : null;
+    grab = showing
+      ? holdOf(
+          showing,
+          Math.min(
+            SHOTS.length - 1,
+            Math.floor(
+              clamp01(
+                (y - showing.top) / Math.max(1, showing.height - height),
+              ) * SHOTS.length,
+            ),
+          ),
+          time,
+        )
+      : null;
     // Working on a service it comes in front of the window; elsewhere it stays behind the page.
     const inFront =
       !narrow &&
       ((work !== null && (!flying || t > 0.6)) ||
+        (grab !== null && (!flying || t > 0.6 || cur.name === "show")) ||
         (flying && cur.name === "services" && t < 0.5));
+    // In front of the page it still stands behind the card: nothing of it is
+    // drawn inside the card's rectangle, except its hands.
+    if (grab && inFront) {
+      const [l, tp, r, bt] = grab.box;
+      const xl = ((2 * l) / width - 1) * halfW;
+      const xr = ((2 * r) / width - 1) * halfW;
+      const yt = (1 - (2 * tp) / height) * halfH;
+      const yb = (1 - (2 * bt) / height) * halfH;
+      // Each plane passes through the camera and one edge of the card.
+      cover[0].normal.set(0, DIST, yt).normalize(); // shown above the top edge
+      cover[0].constant = -cover[0].normal.y * yt;
+      cover[1].normal.set(-DIST, 0, -xl).normalize(); // shown left of the left edge
+      cover[1].constant = -cover[1].normal.x * xl;
+      cover[2].normal.set(DIST, 0, xr).normalize(); // shown right of the right edge
+      cover[2].constant = -cover[2].normal.x * xr;
+      cover[3].normal.set(0, -DIST, -yb).normalize(); // shown below the bottom edge
+      cover[3].constant = -cover[3].normal.y * yb;
+    } else {
+      cover[0].normal.set(0, 1, 0);
+      cover[0].constant = 1e6;
+    }
     if (inFront !== front) {
       front = inFront;
       if (front) root.dataset.front = "on";
@@ -1102,6 +1252,12 @@ export function createStage(
           // It leans in to listen, without covering what it is being told.
           return [-0.02 * q, 0.04 * q, 0.1 * q];
         case "show":
+          if (grab)
+            return [
+              Math.sin(time * 0.9) * 0.008,
+              Math.cos(time * 0.7) * 0.012,
+              0,
+            ];
           return [
             Math.sin(q * Math.PI * 5) * 0.035,
             Math.cos(q * Math.PI * 5) * 0.05,
@@ -1169,7 +1325,7 @@ export function createStage(
       weight("listen") +
       weight("key") +
       (narrow ? 0 : weight("team")) +
-      (work ? 1 : 0) +
+      (work || grab ? 1 : 0) +
       (time - reactAt < 1.15 ? 1 : 0) +
       waving +
       Math.abs(rush) * 3;
@@ -1385,7 +1541,7 @@ export function createStage(
         case "build":
           return [frameAt[0] + slot.x, frameAt[1] + slot.y, 1];
         case "show":
-          return [frameAt[0], frameAt[1], 0.85];
+          return grab ? [0, 1.2, 0] : [frameAt[0], frameAt[1], 0.85];
         case "key":
           return [-0.2, 0.3, 0.6 * (1 - give)];
         case "team":
@@ -1498,6 +1654,13 @@ export function createStage(
       if (work.right)
         targetR = mixVec(targetR, reachFor(work.right, depth), working);
     }
+    if (grab) {
+      const holding = weight("show") * smooth(clamp01(grab.out * 1.6 - 0.4));
+      if (grab.left)
+        targetL = mixVec(targetL, reachFor(grab.left, 0.7), holding);
+      if (grab.right)
+        targetR = mixVec(targetR, reachFor(grab.right, 0.7), holding);
+    }
     const drawing = weight("draw");
     if (drawing > 0.01) {
       const [px, py] = outlinePoint(penAt);
@@ -1551,6 +1714,10 @@ export function createStage(
     }
     hand.l = mixVec(hand.l, targetL, 0.14);
     hand.r = mixVec(hand.r, targetR, 0.14);
+    // Behind the card its hands go with it.
+    const handsOut = grab && front ? smooth(clamp01(grab.out * 2.2 - 0.5)) : 1;
+    handL.scale.setScalar(Math.max(0.0001, handsOut));
+    handR.scale.setScalar(Math.max(0.0001, handsOut));
     handL.position.set(
       hand.l[0],
       hand.l[1] + Math.sin(time * 1.7) * 0.07,

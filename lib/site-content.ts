@@ -426,6 +426,11 @@ export const STORY: Beat[] = [
     pain: "Me entregaron un template con mi nombre.",
     word: "Escuchamos.",
     body: "Antes de cotizarte, te preguntamos. Cada proyecto arranca desde cero, por tu problema real.",
+    points: [
+      "Preguntamos antes de proponer",
+      "Nada de templates con tu logo pegado",
+      "Hablás con quien va a hacer el trabajo",
+    ],
   },
   {
     beat: "draw",
@@ -435,6 +440,11 @@ export const STORY: Beat[] = [
     pain: "Me hablaron con tecnicismos y nunca entendí nada.",
     word: "Hablamos claro.",
     body: "Te mostramos el plano de lo que vamos a construir, en castellano. Si algo no se entiende, es problema nuestro.",
+    points: [
+      "Sin tecnicismos innecesarios, sin humo",
+      "Ves cómo va a quedar antes de que escribamos código",
+      "Sabés qué incluye y qué no",
+    ],
   },
   {
     beat: "build",
@@ -444,6 +454,11 @@ export const STORY: Beat[] = [
     pain: "Tardaron el doble de lo prometido.",
     word: "Fechas reales.",
     body: "Si algo tarda dos semanas, te decimos dos semanas. Hitos claros, y vos aprobás cada etapa.",
+    points: [
+      "Fechas reales, no optimistas",
+      "Avances que podés ver y probar",
+      "Sin sorpresas al final",
+    ],
   },
   {
     beat: "show",
@@ -478,5 +493,10 @@ export const STORY: Beat[] = [
     pain: "",
     word: "Somos tres.",
     body: "Lucas, Marcelo y Mateo. Los que fundamos LumarSoft somos los mismos que escribimos tu código.",
+    points: [
+      "Un equipo chico, de Rosario",
+      "Sin intermediarios ni cuentas genéricas",
+      "Cada proyecto lo llevamos nosotros",
+    ],
   },
 ];
