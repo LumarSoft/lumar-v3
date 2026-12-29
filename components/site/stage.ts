@@ -646,10 +646,10 @@ export function createStage(
     const withFrame =
       beat.name === "draw" || beat.name === "build" || beat.name === "show";
     const above = 2.5; // units from the robot's center to the tip of its antenna
-    const below = withFrame ? 3.8 : 1.35; // down to the frame's edge, or to its thruster
+    const below = withFrame ? 4.5 : 1.35; // down past the frame and the hand that draws it, or to its thruster
     const pxPerUnit = (height * 0.46) / 3.2;
     const menu = 76;
-    const room = Math.max(140, beat.free - menu - 24);
+    const room = Math.max(140, beat.free - menu - 48); // leaves air above the text
     const scale = Math.min(
       beat.name === "listen" ? 0.72 : withFrame ? 0.6 : 0.68,
       room / ((above + below) * pxPerUnit),
