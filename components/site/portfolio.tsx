@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
 import {
-  CASE_FILTERS,
-  CASES,
   POLISEND,
   POLISEND_CHAT,
-  type CaseFilter,
   type CaseStudy,
   type ChatMsg,
 } from "@/lib/site-content";
-import { Arrow, Eyebrow, PolisendMark } from "./bits";
-import { Flip, gsap, MOTION_OK } from "./motion";
+import { Arrow, PolisendMark } from "./bits";
+import { MOTION_OK } from "./motion";
 
 const PHOTO_TONES = ["#2c5b3f", "#2a4766", "#35506e", "#4a2f26"];
 
@@ -113,7 +109,14 @@ function ChatDemo() {
   );
 }
 
-function Detail({ item, onClose }: { item: CaseStudy; onClose: () => void }) {
+/** Everything about one case, in a panel that slides in over the page. */
+export function Detail({
+  item,
+  onClose,
+}: {
+  item: CaseStudy;
+  onClose: () => void;
+}) {
   const close = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -256,137 +259,5 @@ function Detail({ item, onClose }: { item: CaseStudy; onClose: () => void }) {
         )}
       </div>
     </div>
-  );
-}
-
-/**
- * The portfolio, kept short: a grid of cases that a filter rearranges. The
- * detail of each one opens on demand.
- */
-export function Portfolio() {
-  const grid = useRef<HTMLDivElement>(null);
-  const before = useRef<ReturnType<typeof Flip.getState> | null>(null);
-  const [filter, setFilter] = useState<CaseFilter>("Todos");
-  const [open, setOpen] = useState<CaseStudy | null>(null);
-
-  const choose = (next: CaseFilter) => {
-    if (next === filter) return;
-    if (grid.current && window.matchMedia(MOTION_OK).matches) {
-      before.current = Flip.getState(grid.current.querySelectorAll(".pcard"));
-    }
-    setFilter(next);
-  };
-
-  // Cards glide to their new place instead of jumping.
-  useLayoutEffect(() => {
-    if (!before.current) return;
-    Flip.from(before.current, {
-      duration: 0.7,
-      ease: "expo.out",
-      absolute: true,
-      onEnter: (els) =>
-        gsap.fromTo(
-          els,
-          { opacity: 0, scale: 0.92 },
-          { opacity: 1, scale: 1, duration: 0.5 },
-        ),
-      onLeave: (els) =>
-        gsap.to(els, { opacity: 0, scale: 0.92, duration: 0.3 }),
-    });
-    before.current = null;
-  }, [filter]);
-
-  return (
-    <section
-      id="casos"
-      className="sheet sheet-ink scene"
-      data-beat="cases"
-      data-bg="ink"
-    >
-      <div className="wrap py-24 md:py-36">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <Eyebrow index="Casos">Lo que ya construimos</Eyebrow>
-            <h2
-              className="display mt-6 text-5xl md:text-7xl"
-              data-split
-              data-stretch
-            >
-              Casos reales,{" "}
-              <span className="text-[var(--mute-2)]">no demos.</span>
-            </h2>
-          </div>
-          <div
-            className="flex flex-wrap gap-2"
-            role="group"
-            aria-label="Filtrar casos"
-            data-reveal
-          >
-            {CASE_FILTERS.map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="pfilter mono"
-                aria-pressed={filter === name}
-                onClick={() => choose(name)}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div
-          ref={grid}
-          className="cases-grid mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {CASES.map((item) => {
-            const shown = filter === "Todos" || item.tags.includes(filter);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className="pcard"
-                data-flip-id={item.id}
-                style={{
-                  ["--glow" as string]: item.glow,
-                  display: shown ? undefined : "none",
-                }}
-                onClick={() => setOpen(item)}
-              >
-                <span className="pcard-shot">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.image}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </span>
-                <span className="mono mt-4 flex items-center gap-2">
-                  <span className="text-[var(--orange)]">{item.number}</span>
-                  <span className="text-[var(--mute)]">
-                    {item.own ? "Producto propio" : item.category}
-                  </span>
-                </span>
-                <span className="mt-2 block text-2xl font-extrabold tracking-tight md:text-3xl">
-                  {item.client}
-                </span>
-                <span className="mt-2 block text-sm leading-relaxed text-[var(--mute)]">
-                  {item.summary}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Mounted on the page root so it sits above the nav, the particles and every section. */}
-      {open &&
-        createPortal(
-          <Detail item={open} onClose={() => setOpen(null)} />,
-          document.querySelector(".lm") ?? document.body,
-        )}
-    </section>
   );
 }

@@ -377,6 +377,11 @@
   height: 190svh;
 }
 
+/* Five cases pass on the robot's screen, so this beat runs longer. */
+.lm.lm-motion .beat[data-beat="show"] {
+  height: 420svh;
+}
+
 .lm.lm-motion .beat.beat-flow {
   height: auto;
   min-height: 100svh;
@@ -597,13 +602,6 @@
   border-radius: 0;
   background: transparent;
   color: inherit;
-}
-
-/* Room beside the cases for the robot that presents them. */
-@media (min-width: 1100px) {
-  .lm[data-stage="on"] .cases-grid {
-    padding-right: 21vw;
-  }
 }
 
 .lm .sheet-paper {
@@ -1233,72 +1231,7 @@
   }
 }
 
-/* ─── Portfolio: compact, filtered, detail on demand ───────── */
-
-.lm .pfilter {
-  height: 2.5rem;
-  padding: 0 1.1rem;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--mute);
-  transition:
-    color 0.3s,
-    background-color 0.3s;
-}
-
-.lm .pfilter:hover {
-  color: var(--bone);
-}
-
-.lm .pfilter[aria-pressed="true"] {
-  background: var(--bone);
-  box-shadow: none;
-  color: var(--ink);
-}
-
-.lm .pcard {
-  display: block;
-  padding: 0.75rem 0.75rem 1.5rem;
-  border-radius: 1.5rem;
-  background: var(--ink-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-  text-align: left;
-  transition:
-    box-shadow 0.5s var(--ease),
-    translate 0.6s var(--ease);
-}
-
-/* On hover the card lights up in the project's own color. */
-.lm .pcard:hover {
-  translate: 0 -6px;
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--glow) / 0.75),
-    0 30px 70px -30px rgb(var(--glow) / 0.7);
-}
-
-.lm .pcard > span:not(.pcard-shot) {
-  padding-inline: 0.5rem;
-}
-
-.lm .pcard-shot {
-  display: block;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border-radius: 1rem;
-  background: #fff;
-}
-
-.lm .pcard-shot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
-  transition: transform 1.4s var(--ease);
-}
-
-.lm .pcard:hover .pcard-shot img {
-  transform: scale(1.06);
-}
+/* ─── Case detail, opened on demand ────────────────────────── */
 
 .lm .pdialog {
   position: fixed;

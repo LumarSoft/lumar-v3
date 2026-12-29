@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CASES, HERO, STORY, TEAM } from "@/lib/site-content";
+import { createPortal } from "react-dom";
+import { CASES, HERO, STORY, TEAM, type CaseStudy } from "@/lib/site-content";
 import { whatsappUrl } from "@/lib/site";
-import { CtaLink } from "./bits";
-import { MOTION_OK, useScrollTo } from "./motion";
+import { Arrow, CtaLink } from "./bits";
+import { Detail } from "./portfolio";
+import { MOTION_OK } from "./motion";
 
 /**
  * The story of the landing. One 3D scene sits behind these sections and the
@@ -15,7 +17,7 @@ import { MOTION_OK, useScrollTo } from "./motion";
 export function Story() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [shot, setShot] = useState(0);
-  const scrollTo = useScrollTo();
+  const [open, setOpen] = useState<CaseStudy | null>(null);
 
   useEffect(() => {
     const node = canvas.current;
@@ -116,19 +118,37 @@ export function Story() {
                     {current.number} ·{" "}
                     {current.own ? "Producto propio" : current.category}
                   </p>
-                  <p className="mt-1 text-2xl font-extrabold tracking-tight md:text-3xl">
+                  <p className="mt-1 text-2xl font-extrabold tracking-tight md:text-4xl">
                     {current.client}
                   </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[var(--mute)]">
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--mute)] md:text-base">
                     {current.summary}
                   </p>
                   <button
                     type="button"
-                    className="link mono mt-5"
-                    onClick={() => scrollTo("#casos", -40)}
+                    className="btn mt-5 !h-12"
+                    onClick={() => setOpen(current)}
                   >
-                    Ver todos los casos ↓
+                    Ver este caso
+                    <span className="btn-ico !size-8">
+                      <Arrow className="size-3.5" />
+                    </span>
                   </button>
+                  <ul className="mono mt-6 flex flex-wrap gap-x-5 gap-y-2">
+                    {CASES.map((item, n) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          className="link"
+                          style={{ opacity: n === shot ? 1 : 0.5 }}
+                          aria-current={n === shot}
+                          onClick={() => setOpen(item)}
+                        >
+                          {item.client}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
 
@@ -164,6 +184,12 @@ export function Story() {
           </div>
         </section>
       ))}
+      {/* Mounted on the page root so it sits above the nav and every section. */}
+      {open &&
+        createPortal(
+          <Detail item={open} onClose={() => setOpen(null)} />,
+          document.querySelector(".lm") ?? document.body,
+        )}
     </>
   );
 }

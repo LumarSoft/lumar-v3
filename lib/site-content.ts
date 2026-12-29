@@ -175,18 +175,8 @@ export const POLISEND = {
 
 /* ─── Other cases ──────────────────────────────────────────── */
 
-export const CASE_FILTERS = [
-  "Todos",
-  "Sistemas",
-  "Web y tiendas",
-  "Bots con IA",
-] as const;
-export type CaseFilter = (typeof CASE_FILTERS)[number];
-
 export type CaseStudy = {
   id: string;
-  /** Filters this case answers to. */
-  tags: Exclude<CaseFilter, "Todos">[];
   /** One line for the card. */
   summary: string;
   /** Our own product rather than client work. */
@@ -213,7 +203,6 @@ export type CaseStudy = {
 export const CASES: CaseStudy[] = [
   {
     id: "polisend",
-    tags: ["Bots con IA", "Sistemas"],
     summary:
       "Bot de WhatsApp con IA y panel de gestión para productores de seguros.",
     own: true,
@@ -245,7 +234,6 @@ export const CASES: CaseStudy[] = [
   },
   {
     id: "john",
-    tags: ["Web y tiendas", "Bots con IA", "Sistemas"],
     summary:
       "Sitio con cotizador, bot de WhatsApp con IA y panel de administración.",
     number: "02",
@@ -280,7 +268,6 @@ export const CASES: CaseStudy[] = [
   },
   {
     id: "heroica",
-    tags: ["Sistemas"],
     summary:
       "Tesorería, personal y pagos de varias sucursales en una sola plataforma.",
     number: "03",
@@ -312,7 +299,6 @@ export const CASES: CaseStudy[] = [
   },
   {
     id: "uesevi",
-    tags: ["Sistemas"],
     summary: "Portal que automatiza las declaraciones de más de 150 empresas.",
     number: "04",
     client: "UESEVI",
@@ -343,7 +329,6 @@ export const CASES: CaseStudy[] = [
   },
   {
     id: "flyspirits",
-    tags: ["Web y tiendas"],
     summary: "Tienda online de pesca con mosca: productos, viajes y cursos.",
     number: "05",
     client: "Fly Spirits",
@@ -521,12 +506,13 @@ export const STORY: Beat[] = [
   },
   {
     beat: "show",
+    id: "casos",
     bg: "bone",
     side: "left",
-    label: "Lo que ya hicimos",
+    label: "Casos reales",
     pain: "",
     word: "Lo construimos.",
-    body: "Más de 50 proyectos entregados. Sistemas, tiendas, sitios y bots que hoy están funcionando.",
+    body: "Más de 50 proyectos entregados. Estos son algunos de los que hoy están funcionando.",
   },
   {
     beat: "key",

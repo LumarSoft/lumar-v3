@@ -109,16 +109,8 @@ const WIDE: Record<string, Pose> = {
     eye: 0.55,
   }),
   // After the story it stays around: peeking over the services window,
-  // presenting the cases, listening to clients and thinking over the questions.
+  // listening to clients and thinking over the questions.
   services: pose({ x: 0.8, y: 0.66, s: 0.4, ry: -0.55, tilt: 0.08 }),
-  cases: pose({
-    x: 0.8,
-    y: -0.12,
-    s: 0.56,
-    ry: -0.5,
-    lh: [-1.5, 0.45, 0.4],
-    eye: 0.55,
-  }),
   voices: pose({
     x: 0.82,
     y: 0.34,
@@ -159,7 +151,6 @@ const NARROW: Record<string, Pose> = {
   team: pose({ x: 0, y: 0.62, s: 0.44, ry: 0, wave: 1, eye: 0.55 }),
   // On narrow screens these sections fill the column, so the robot waits above.
   services: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
-  cases: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
   voices: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
   faq: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
   contact: pose({ x: 0.52, y: 0.84, s: 0.34, ry: -0.3, wave: 1, eye: 0.55 }),
@@ -784,8 +775,6 @@ export function createStage(
           return narrow ? [0, -2, 0.5] : [3.6, 2.4, 0.9];
         case "services":
           return [-2.6, -1.6, 0.75];
-        case "cases":
-          return [-3.6, 0.4, 0.85];
         case "voices":
           return [-3.2, -1.4, 0.75];
         case "faq":

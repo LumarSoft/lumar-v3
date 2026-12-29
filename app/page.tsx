@@ -4,7 +4,6 @@ import { Reveals, SiteMotion } from "@/components/site/motion";
 import { MotionFlag, Nav } from "@/components/site/nav";
 import { Story } from "@/components/site/story";
 import { Services } from "@/components/site/services";
-import { Portfolio } from "@/components/site/portfolio";
 import {
   Contact,
   Faq,
@@ -31,7 +30,6 @@ export default function Home() {
         <main>
           <Story />
           <Services />
-          <Portfolio />
           <Voices />
           <Faq />
           <Contact />
