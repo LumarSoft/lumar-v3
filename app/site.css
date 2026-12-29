@@ -532,8 +532,29 @@
     display: none;
   }
 
+  /* The text and the robot share one column here, so each steps aside for the other. */
+  .lm[data-stage="on"] .beat-hero .beat-copy {
+    transition: opacity 0.4s var(--ease);
+  }
+
+  .lm[data-stage="on"] .beat-hero:not([data-on]) .beat-copy {
+    opacity: 0;
+  }
+
+  .lm.lm-motion .beat-stage {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  /* Room at the top of the closing section for the robot. */
+  .lm[data-stage="on"] .beat.beat-flow {
+    padding-top: 46svh;
+  }
+
   .lm.lm-motion .beat-photo {
-    max-height: 20svh;
+    aspect-ratio: 16 / 9;
+    max-height: 24svh;
     margin-top: 1.25rem;
   }
 }

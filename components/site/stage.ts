@@ -135,9 +135,9 @@ const WIDE: Record<string, Pose> = {
 const NARROW: Record<string, Pose> = {
   hero: pose({ x: 0, y: 0.52, s: 0.52, ry: 0, wave: 1 }),
   listen: pose({
-    x: 0.1,
-    y: 0.5,
-    s: 0.68,
+    x: 0.16,
+    y: 0.42,
+    s: 0.58,
     ry: 0,
     tilt: 0.2,
     rh: [0.98, 1.45, 0.35],
@@ -153,7 +153,7 @@ const NARROW: Record<string, Pose> = {
   services: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
   voices: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
   faq: pose({ x: 0, y: 1.6, s: 0.4, ry: 0 }),
-  contact: pose({ x: 0.52, y: 0.84, s: 0.34, ry: -0.3, wave: 1, eye: 0.55 }),
+  contact: pose({ x: 0, y: 0.5, s: 0.46, ry: 0, wave: 1, eye: 0.55 }),
 };
 
 const THEMES: Record<
@@ -627,7 +627,7 @@ export function createStage(
 
     // On narrow screens the text shares the column with the robot, so the
     // outgoing one steps aside sooner.
-    const active = t > (narrow ? 0.2 : 0.5) && next ? next : cur;
+    const active = t > (narrow ? 0.04 : 0.5) && next ? next : cur;
     if (active.el !== activeEl) {
       activeEl?.removeAttribute("data-on");
       active.el.setAttribute("data-on", "true");
@@ -656,6 +656,8 @@ export function createStage(
     const from = table[cur.name] ?? table.hero;
     const to = next ? (table[next.name] ?? from) : from;
     const now = mixPose(from, to, t);
+    // On narrow screens the closing section scrolls, and the robot goes up with it.
+    if (narrow && cur.name === "contact") now.y += (2 * (y - cur.top)) / height;
     const weight = (name: string) =>
       (cur.name === name ? 1 - t : 0) + (next?.name === name ? t : 0);
 
@@ -711,8 +713,8 @@ export function createStage(
     screenMaterial.opacity = screenMaterial.map ? shown * (1 - flip * 0.6) : 0;
 
     bubble.position.set(
-      narrow ? -1.5 : -1.95,
-      1.85 + Math.sin(time * 1.3) * 0.05,
+      narrow ? -1.2 : -1.95,
+      (narrow ? 1.75 : 1.85) + Math.sin(time * 1.3) * 0.05,
       0.2,
     );
     bubble.scale.setScalar(Math.max(0.0001, smooth(clamp01(now.bubble))));
