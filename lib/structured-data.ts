@@ -11,6 +11,7 @@ const services = [
   "Landing Pages",
   "Aplicaciones Web a Medida",
   "Sistemas de Gestión",
+  "Bots de WhatsApp con IA",
   "Rediseño Web",
 ];
 
@@ -47,6 +48,16 @@ export function buildJsonLd() {
       name: f.name,
       sameAs: [...f.sameAs],
     })),
+    // Polisend is LumarSoft's own product.
+    owns: {
+      "@type": "SoftwareApplication",
+      name: "Polisend",
+      url: "https://polisend.com.ar",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description:
+        "Bot de WhatsApp con inteligencia artificial y panel de gestión para productores asesores de seguros.",
+    },
     contactPoint: {
       "@type": "ContactPoint",
       telephone: SITE.phone,
@@ -61,6 +72,7 @@ export function buildJsonLd() {
       "Landing Pages",
       "Aplicaciones Web",
       "Sistemas de Gestión",
+      "Bots de WhatsApp con Inteligencia Artificial",
       "React",
       "Next.js",
       "TypeScript",

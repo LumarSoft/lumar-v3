@@ -21,9 +21,11 @@ LumarSoft es un equipo de tres ingenieros en sistemas (Lucas Quaroni, Marcelo Be
 
 ## Proyectos destacados
 
-- **FULL E-commerce**: tienda online que deriva cada venta al chat del vendedor para cerrarla de forma personalizada.
-- **Heroica**: plataforma interna full-stack para gastronomía multi-sucursal (tesorería, RRHH, aprobación de pagos, reportes PDF, 2FA).
-- **UESEVI**: portal multi-rol para un sindicato que automatiza declaraciones de +150 empresas, cálculos de aportes, intereses y vencimientos.
+- **Polisend** (producto propio, https://polisend.com.ar): bot de WhatsApp con inteligencia artificial y panel de gestión para productores asesores de seguros. Reconoce a cada asegurado por DNI o patente y resuelve en el chat denuncias de siniestro con fotos, cuotas, documentación y cotizaciones; lo que necesita una persona llega ordenado al panel. Integrado con Triunfo Seguros y Sancor Seguros.
+- **John Pellegrini**: sitio web con cotizador de seguros, bot de WhatsApp con IA que atiende y cotiza las 24 horas, y panel de administración integrado.
+- **Heroica**: plataforma interna para gastronomía con varias sucursales (tesorería, RRHH, aprobación de pagos, reportes en PDF, verificación en dos pasos).
+- **UESEVI**: portal con distintos roles para un sindicato, que automatiza las declaraciones de más de 150 empresas y el cálculo de aportes, intereses y vencimientos.
+- **Fly Spirits**: tienda online de pesca con mosca que reúne productos, viajes de pesca, cursos y blog.
 
 ## Contacto
 

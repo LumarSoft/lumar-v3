@@ -1,0 +1,1435 @@
+/*
+ * Landing styles. Everything lives under `.lm` so the internal panel (/admin),
+ * which shares globals.css, is never affected.
+ *
+ * `.lm-motion` is added before first paint when the visitor allows motion.
+ * Without it (reduced motion, no JavaScript) every section is a plain,
+ * fully visible layout.
+ */
+
+.lm {
+  --ink: #0b0b0c;
+  --ink-2: #131314;
+  --ink-3: #1b1b1d;
+  --bone: #f4f1ea;
+  --paper: #efeae0;
+  --mute: #96918a;
+  --mute-2: #5f5b56;
+  --line: rgb(244 241 234 / 0.12);
+  --orange: #f97316;
+  --orange-hot: #ffb26b;
+  /* Orange for small text; the scene darkens it on light chapters. */
+  --accent: var(--orange);
+  --pad: clamp(1.25rem, 4vw, 4rem);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative;
+  overflow-x: clip;
+  /* The scene sets --bg and --fg as the story changes chapter. */
+  background: var(--bg, var(--ink));
+  color: var(--fg, var(--bone));
+  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lm ::selection {
+  background: var(--orange);
+  color: #fff;
+}
+
+.lm a:focus-visible,
+.lm button:focus-visible,
+.lm summary:focus-visible,
+.lm input:focus-visible,
+.lm textarea:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+/* Shown only when reached with the keyboard. */
+.lm .skip {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 90;
+  padding: 0.75rem 1.1rem;
+  border-radius: 999px;
+  background: var(--bone);
+  color: var(--ink);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.lm .skip:focus-visible {
+  transform: none;
+}
+
+/* ─── Type ─────────────────────────────────────────────────── */
+
+.lm .mono {
+  font-family: var(--font-jb), ui-monospace, monospace;
+  font-size: var(--mono-size, 11px);
+  line-height: 1.5;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Headings ride Archivo's width axis; `--wdth` is what the reveals animate. */
+.lm .display {
+  --wdth: 112;
+  font-variation-settings: "wdth" var(--wdth);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+}
+
+.lm .dot {
+  color: var(--orange);
+}
+
+.lm .split-line-mask {
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.lm.lm-motion [data-reveal] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+.lm.lm-motion [data-split] {
+  visibility: hidden;
+}
+
+/* ─── Buttons ──────────────────────────────────────────────── */
+
+.lm .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  height: 3.5rem;
+  padding: 0 0.5rem 0 1.6rem;
+  border-radius: 999px;
+  background: var(--fg, var(--bone));
+  color: var(--on, var(--ink));
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: scale 0.5s var(--ease);
+}
+
+.lm .btn-ico {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--orange);
+  color: #fff;
+  transition: transform 0.6s var(--ease);
+}
+
+.lm .btn:hover {
+  scale: 1.03;
+}
+
+.lm .btn:hover .btn-ico {
+  transform: rotate(-45deg);
+}
+
+.lm .btn-ghost {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.lm .btn-ghost:hover {
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.lm .link {
+  position: relative;
+}
+
+.lm .link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -3px 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.5s var(--ease);
+}
+
+.lm .link:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* ─── Nav ──────────────────────────────────────────────────── */
+
+/* White on `difference` reads on any background the page scrolls under it. */
+.lm .nav {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.1rem var(--pad);
+  color: #fff;
+  mix-blend-mode: difference;
+  transition: transform 0.6s var(--ease);
+}
+
+.lm .nav[data-hidden="true"] {
+  transform: translateY(-110%);
+}
+
+.lm .nav-links a {
+  opacity: 0.6;
+  transition: opacity 0.3s;
+}
+
+.lm .nav-links a:hover,
+.lm .nav-links a[aria-current="true"] {
+  opacity: 1;
+}
+
+.lm .nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 51;
+  height: 2px;
+  background: var(--orange);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.lm .menu {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 6.5rem var(--pad) 2.5rem;
+  --fg: var(--bone);
+  --on: var(--ink);
+  background: var(--ink);
+  color: var(--bone);
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition:
+    clip-path 0.7s var(--ease),
+    visibility 0s 0.7s;
+}
+
+.lm .menu[data-open="true"] {
+  clip-path: inset(0);
+  visibility: visible;
+  transition:
+    clip-path 0.7s var(--ease),
+    visibility 0s;
+}
+
+/* ─── Stage: the 3D scene behind the story ────────────────── */
+
+.lm-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+
+.lm[data-stage="on"] .lm-stage {
+  opacity: 1;
+}
+
+/* The next chapter's color, opening as a circle from the robot. */
+.lm-wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: var(--bg-next, transparent);
+  clip-path: circle(
+    calc(var(--wipe, 0) * 150vmax) at var(--rx, 50%) var(--ry, 50%)
+  );
+  pointer-events: none;
+}
+
+/* A warm light where the robot stands; it only shows on dark chapters. */
+.lm-glow {
+  position: fixed;
+  top: var(--ry, 50%);
+  left: var(--rx, 75%);
+  z-index: 1;
+  width: 90vmin;
+  height: 90vmin;
+  margin: -45vmin 0 0 -45vmin;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(249 115 22 / 0.24),
+    transparent
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s;
+}
+
+.lm[data-stage="on"] .lm-glow {
+  opacity: 1;
+}
+
+/* ─── Beats: the sections the scene acts out ───────────────── */
+
+.lm .beat {
+  position: relative;
+  z-index: 3;
+  padding: 6rem var(--pad);
+}
+
+.lm .beat[data-bg="bone"] {
+  --accent: #c2410c;
+  --fg: var(--ink);
+  --on: var(--bone);
+  --mute: rgb(11 11 12 / 0.62);
+  --line: rgb(11 11 12 / 0.16);
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.lm .beat.beat-flow {
+  padding-inline: 0;
+}
+
+.lm .hero-title {
+  --wdth-to: 104;
+  --wdth: var(--wdth-to);
+  font-size: min(5.3vw, 10.5svh, 6.2rem);
+}
+
+@media (max-width: 899px) {
+  .lm .hero-title {
+    --wdth-to: 100;
+    font-size: min(11.4vw, 8svh);
+  }
+}
+
+.lm .hero-title .line {
+  display: block;
+  overflow: clip;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.lm .hero-title .line > span {
+  display: block;
+}
+
+.lm .beat-hint {
+  display: none;
+}
+
+.lm .beat-word {
+  --wdth: 112;
+  margin-top: 1rem;
+  font-size: clamp(2.7rem, 6.5vw, 7rem);
+}
+
+.lm .beat-body {
+  max-width: 30rem;
+  margin-top: 1.25rem;
+  color: var(--mute);
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  line-height: 1.5;
+}
+
+/* What clients tell us, crossed out as the answer arrives. */
+.lm .beat-pain {
+  max-width: 30rem;
+  margin-top: 1.5rem;
+  color: var(--mute);
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  font-weight: 500;
+}
+
+.lm .beat-pain span {
+  background-image: linear-gradient(var(--orange), var(--orange));
+  background-repeat: no-repeat;
+  background-position: 0 58%;
+  background-size: 100% 2px;
+}
+
+.lm .beat-photo {
+  aspect-ratio: 4 / 3;
+  margin-top: 2rem;
+  overflow: hidden;
+  border-radius: 1.5rem;
+}
+
+.lm .beat-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+
+/* Motion: each beat is a tall section whose stage stays put while it plays. */
+.lm.lm-motion .beat,
+.lm.lm-motion .beat[data-bg] {
+  --accent: inherit;
+  --fg: inherit;
+  --on: inherit;
+  --mute: inherit;
+  --line: inherit;
+  height: 230svh;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.lm.lm-motion .beat.beat-hero[data-bg] {
+  height: 190svh;
+}
+
+/* Five cases pass on the robot's screen, so this beat runs longer. */
+.lm.lm-motion .beat[data-beat="show"] {
+  height: 420svh;
+}
+
+.lm.lm-motion .beat.beat-flow {
+  height: auto;
+  min-height: 100svh;
+  padding: 7rem 0 5rem;
+}
+
+.lm.lm-motion .beat-stage {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  height: 100svh;
+  min-height: 540px;
+  padding: 0 var(--pad) 4.5rem;
+}
+
+.lm.lm-motion .beat-hint {
+  position: absolute;
+  right: var(--pad);
+  bottom: 1.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.lm .beat-hint i {
+  display: block;
+  width: 1px;
+  height: 2.25rem;
+  background: linear-gradient(var(--orange), transparent);
+  animation: lm-drop 1.8s var(--ease) infinite;
+  transform-origin: top;
+}
+
+.lm.lm-motion .hero-title .line > span {
+  transform: translateY(115%);
+  animation: lm-rise 1.2s var(--ease) forwards;
+}
+
+.lm.lm-motion .hero-title .line:nth-child(1) > span {
+  animation-delay: 0.1s;
+}
+.lm.lm-motion .hero-title .line:nth-child(2) > span {
+  animation-delay: 0.19s;
+}
+.lm.lm-motion .hero-title .line:nth-child(3) > span {
+  animation-delay: 0.28s;
+}
+
+.lm.lm-motion .hero-title {
+  animation: lm-open 1.9s var(--ease) both;
+}
+
+.lm.lm-motion .hero-in {
+  opacity: 0;
+  animation: lm-fade 1s var(--ease) 0.7s forwards;
+}
+
+@keyframes lm-rise {
+  to {
+    transform: none;
+  }
+}
+
+@keyframes lm-open {
+  from {
+    --wdth: 66;
+  }
+  to {
+    --wdth: var(--wdth-to, 112);
+  }
+}
+
+@keyframes lm-fade {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lm-drop {
+  0% {
+    transform: scaleY(0);
+  }
+  60%,
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+
+/* Lets the width axis animate smoothly. */
+@property --wdth {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 100;
+}
+
+/* With the scene running, each beat's text arrives with its moment. */
+.lm[data-stage="on"] .beat:not(.beat-hero, .beat-flow) .beat-copy > * {
+  opacity: 0;
+  transform: translateY(36px);
+  transition:
+    opacity 0.5s var(--ease),
+    transform 0.9s var(--ease),
+    --wdth 1.3s var(--ease);
+}
+
+.lm[data-stage="on"] .beat[data-on] .beat-copy > * {
+  opacity: 1;
+  transform: none;
+}
+
+.lm[data-stage="on"] .beat[data-on] .beat-copy > :nth-child(2) {
+  transition-delay: 0.06s;
+}
+.lm[data-stage="on"] .beat[data-on] .beat-copy > :nth-child(3) {
+  transition-delay: 0.12s;
+}
+.lm[data-stage="on"] .beat[data-on] .beat-copy > :nth-child(n + 4) {
+  transition-delay: 0.18s;
+}
+
+.lm[data-stage="on"] .beat .beat-word {
+  --wdth: 66;
+}
+
+.lm[data-stage="on"] .beat[data-on] .beat-word {
+  --wdth: 112;
+}
+
+.lm[data-stage="on"] .beat .beat-pain span {
+  background-size: 0% 2px;
+  transition: background-size 0.9s var(--ease) 0.5s;
+}
+
+.lm[data-stage="on"] .beat[data-on] .beat-pain span {
+  background-size: 100% 2px;
+}
+
+@media (max-width: 899px) {
+  .lm.lm-motion .beat-hint {
+    display: none;
+  }
+
+  /* The text and the robot share one column here, so each steps aside for the other. */
+  .lm[data-stage="on"] .beat-hero .beat-copy {
+    transition: opacity 0.4s var(--ease);
+  }
+
+  .lm[data-stage="on"] .beat-hero:not([data-on]) .beat-copy {
+    opacity: 0;
+  }
+
+  .lm.lm-motion .beat-stage {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  .lm .beat-word {
+    font-size: min(10vw, 2.7rem);
+  }
+
+  /* The cases beat carries the most text; on a phone it keeps only what the
+     screen above needs, so the robot and its screen get the room. */
+  .lm.lm-motion .beat[data-beat="show"] .beat-body,
+  .lm.lm-motion .beat[data-beat="show"] .show-list {
+    display: none;
+  }
+
+  /* Room at the top of the closing section for the robot. */
+  .lm[data-stage="on"] .beat.beat-flow {
+    padding-top: 46svh;
+  }
+
+  .lm.lm-motion .beat-photo {
+    aspect-ratio: 16 / 9;
+    max-height: 24svh;
+    margin-top: 1.25rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .lm.lm-motion .beat-stage {
+    align-items: center;
+    padding-bottom: 0;
+  }
+
+  .lm.lm-motion .beat-copy {
+    width: min(50vw, 46rem);
+  }
+
+  .lm.lm-motion .beat-hero .beat-copy {
+    width: min(56vw, 52rem);
+  }
+
+  .lm.lm-motion .beat-photo {
+    position: absolute;
+    top: 50%;
+    right: var(--pad);
+    width: 36vw;
+    margin: 0;
+    translate: 0 -50%;
+  }
+
+  .lm.lm-motion .contact-wrap > * {
+    max-width: 52vw;
+  }
+}
+
+/* ─── Sheets: sections that slide over the previous one ─────── */
+
+.lm .sheet {
+  position: relative;
+  z-index: 5;
+  border-radius: clamp(1.5rem, 3.5vw, 3rem) clamp(1.5rem, 3.5vw, 3rem) 0 0;
+}
+
+.lm .sheet-ink {
+  --accent: var(--orange);
+  --fg: var(--bone);
+  --on: var(--ink);
+  --mute: #96918a;
+  --line: rgb(244 241 234 / 0.12);
+  background: var(--ink);
+  color: var(--bone);
+}
+
+.lm .wrap {
+  width: 100%;
+  max-width: 1560px;
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+/* ─── Polisend story ───────────────────────────────────────── */
+
+.lm .phone {
+  position: relative;
+  width: min(62vw, 27svh);
+  aspect-ratio: 9 / 18.8;
+  padding: 0.55rem;
+  border-radius: 2.9rem;
+  background: #0b0b0c;
+  box-shadow:
+    0 0 0 1px rgb(11 21 38 / 0.2),
+    0 40px 80px -30px rgb(11 21 38 / 0.45),
+    0 20px 40px -20px rgb(31 79 224 / 0.35);
+}
+
+@media (min-width: 1024px) {
+  .lm .phone {
+    width: min(19rem, 36svh);
+  }
+}
+
+.lm .phone-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2.4rem;
+  background-color: #e8edf4;
+  background-image: radial-gradient(
+    rgb(31 79 224 / 0.08) 1px,
+    transparent 1.4px
+  );
+  background-size: 20px 20px;
+}
+
+.lm .phone-island {
+  position: absolute;
+  top: 0.6rem;
+  left: 50%;
+  z-index: 3;
+  width: 5.2rem;
+  height: 1.45rem;
+  border-radius: 999px;
+  background: #0b0b0c;
+  transform: translateX(-50%);
+}
+
+.lm .chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.6rem;
+}
+
+.lm .bubble {
+  max-width: 86%;
+  padding: 0.45rem 0.65rem;
+  border-radius: 1rem;
+  font-size: 12.5px;
+  line-height: 1.32;
+  animation: lm-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.lm .bubble-in {
+  align-self: flex-start;
+  border-top-left-radius: 0.3rem;
+  background: #fff;
+  color: #0b1526;
+}
+
+.lm .bubble-out {
+  align-self: flex-end;
+  border-top-right-radius: 0.3rem;
+  background: #1f4fe0;
+  color: #fff;
+}
+
+.lm .bubble-event {
+  align-self: center;
+  max-width: 100%;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(11 21 38 / 0.08);
+  color: #56617a;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+@keyframes lm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lm .bubble {
+    animation: none;
+  }
+}
+
+/* ─── Services: each one on stage with a live interface ────── */
+
+.lm .svc-wrap {
+  padding-block: 6rem;
+}
+
+.lm .svc-stage {
+  display: grid;
+  gap: 5rem;
+  margin-top: 3rem;
+}
+
+.lm .svc-item {
+  display: grid;
+  gap: 2rem;
+}
+
+.lm .svc-title {
+  --wdth: 112;
+  margin-top: 0.75rem;
+  font-size: clamp(2.6rem, 6.4vw, 6.75rem);
+}
+
+.lm .svc-nav {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .lm .svc-item {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: clamp(2rem, 5vw, 6rem);
+  }
+}
+
+.lm .svc-pin[data-staged="true"] {
+  height: 100svh;
+  min-height: 600px;
+  overflow: clip;
+}
+
+.lm .svc-pin[data-staged="true"] .svc-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  padding-block: 0;
+}
+
+.lm .svc-pin[data-staged="true"] .svc-head {
+  position: absolute;
+  top: 5.5rem;
+  left: var(--pad);
+}
+
+.lm .svc-pin[data-staged="true"] .svc-stage {
+  gap: 0;
+  margin: 0;
+}
+
+.lm .svc-pin[data-staged="true"] .svc-item {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.5s var(--ease),
+    transform 0.9s var(--ease);
+}
+
+.lm .svc-pin[data-staged="true"] .svc-item[data-on="false"] {
+  opacity: 0;
+  transform: translateY(44px);
+  pointer-events: none;
+}
+
+.lm .svc-pin[data-staged="true"] .svc-title {
+  --wdth: 70;
+  transition: --wdth 1.2s var(--ease);
+}
+
+.lm .svc-pin[data-staged="true"] .svc-item[data-on="true"] .svc-title {
+  --wdth: 112;
+}
+
+.lm .svc-pin[data-staged="true"] .svc-nav {
+  position: absolute;
+  inset: auto var(--pad) 1.75rem var(--pad);
+  display: flex;
+  gap: 1.5rem;
+}
+
+.lm .svc-nav button {
+  position: relative;
+  flex: 1;
+  padding-top: 0.85rem;
+  color: var(--mute-2);
+  text-align: left;
+  transition: color 0.4s;
+}
+
+.lm .svc-nav button i {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: var(--line);
+  transition: background-color 0.4s;
+}
+
+.lm .svc-nav button:hover,
+.lm .svc-nav button[data-on="true"] {
+  color: var(--bone);
+}
+
+.lm .svc-nav button[data-on="true"] i {
+  background: var(--orange);
+}
+
+/* The little interfaces. Sizes are in cqw so they scale with their window. */
+.lm .vg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 1.1rem;
+  background: var(--bone);
+  color: var(--ink);
+  container-type: inline-size;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 40px 90px -30px rgb(249 115 22 / 0.4),
+    0 30px 60px rgb(0 0 0 / 0.5);
+}
+
+.lm .vg-bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1cqw;
+  height: 7cqw;
+  padding: 0 2.4cqw;
+  border-bottom: 1px solid rgb(11 11 12 / 0.1);
+  background: #fff;
+  font-size: 1.9cqw;
+}
+
+.lm .vg-bar i {
+  width: 1.5cqw;
+  height: 1.5cqw;
+  border-radius: 50%;
+  background: rgb(11 11 12 / 0.18);
+}
+
+.lm .vg-bar > span {
+  margin-left: 1.4cqw;
+  font-family: var(--font-jb), ui-monospace, monospace;
+  opacity: 0.6;
+}
+
+.lm .vg-cart,
+.lm .vg-chip {
+  position: absolute;
+  right: 2.4cqw;
+  font-size: 1.8cqw;
+}
+
+.lm .vg-chip {
+  padding: 0.5cqw 1.6cqw;
+  border-radius: 999px;
+  background: #d1fadf;
+  color: #067647;
+}
+
+.lm .vg-before {
+  background: #f8d7d7;
+  color: #b42318;
+  opacity: 0;
+}
+
+.lm .vg-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 3cqw;
+  height: 3cqw;
+  margin-left: 0.6cqw;
+  border-radius: 50%;
+  background: var(--orange);
+  color: #fff;
+  font-size: 1.7cqw;
+  font-style: normal;
+}
+
+.lm .vg-card {
+  padding: 1.8cqw;
+  border-radius: 1.6cqw;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(11 11 12 / 0.08);
+}
+
+.lm .vg-btn {
+  display: block;
+  padding: 0.9cqw 1.6cqw;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bone);
+  font-size: 1.8cqw;
+  font-weight: 700;
+  text-align: center;
+}
+
+.lm .vg-toast {
+  position: absolute;
+  right: 3cqw;
+  bottom: 3cqw;
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  max-width: 58cqw;
+  padding: 1.8cqw 2.2cqw;
+  border-radius: 2cqw;
+  background: #fff;
+  box-shadow: 0 2cqw 5cqw rgb(11 11 12 / 0.28);
+  font-size: 1.9cqw;
+  line-height: 1.3;
+}
+
+.lm .vg-cursor {
+  position: absolute;
+  top: 87%;
+  left: 51%;
+  width: 3.2cqw;
+  height: 3.2cqw;
+  background: var(--ink);
+  clip-path: polygon(0 0, 0 100%, 30% 72%, 55% 100%, 68% 92%, 45% 64%, 80% 60%);
+  opacity: 0;
+}
+
+@property --n {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 27;
+}
+
+.lm .vg-count::after {
+  content: counter(n);
+  counter-reset: n var(--n);
+}
+
+.lm .vg-spark {
+  stroke-dasharray: 100;
+}
+
+.lm .vg-note {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  padding: 0.8cqw 1.2cqw;
+  border-radius: 1cqw;
+  background: var(--bone);
+  font-size: 1.8cqw;
+}
+
+.lm .vg-note i {
+  width: 1.2cqw;
+  height: 1.2cqw;
+  border-radius: 50%;
+  background: #1fa855;
+}
+
+.lm .vg-search {
+  display: block;
+  flex: none;
+  padding: 1.3cqw 2.4cqw;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(11 11 12 / 0.15);
+  font-size: 2cqw;
+}
+
+.lm .vg-rank {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.8cqw;
+  height: 9cqw;
+  padding: 0 2cqw;
+  border-radius: 1.4cqw;
+  background: #fff;
+  font-size: 1.9cqw;
+}
+
+.lm .vg-rank i {
+  display: block;
+  height: 1.3cqw;
+  border-radius: 999px;
+  background: rgb(11 11 12 / 0.2);
+}
+
+.lm .vg-rank em {
+  font-size: 1.6cqw;
+  font-style: normal;
+  opacity: 0.6;
+}
+
+.lm .vg-rank-you {
+  box-shadow: inset 0 0 0 0.4cqw var(--orange);
+}
+
+.lm .vg-grow {
+  transform-origin: bottom;
+}
+
+/* Each interface plays only while its service is on stage. */
+.lm.lm-motion .svc-item[data-on="true"] .vg-cursor {
+  animation: vg-cursor 7s var(--ease) infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-press {
+  animation: vg-press 7s infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-badge {
+  animation: vg-badge 7s infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-toast {
+  animation: vg-toast 7s var(--ease) infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-pulse {
+  animation: vg-pulse 2.4s infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-count {
+  animation: vg-count 7s var(--ease) infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-spark {
+  animation: vg-spark 7s var(--ease) infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-note {
+  animation: vg-note 0.7s var(--ease) both;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-app {
+  animation: vg-wipe 7s var(--ease) infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-before {
+  animation: vg-before 7s infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-after {
+  animation: vg-after 7s infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-rank-you {
+  animation: vg-rise 7s var(--ease) infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-rank-other {
+  animation: vg-sink 7s var(--ease) infinite;
+}
+.lm.lm-motion .svc-item[data-on="true"] .vg-grow {
+  animation: vg-grow 1.1s var(--ease) both;
+}
+
+@keyframes vg-cursor {
+  0% {
+    transform: translate(24cqw, 6cqw);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  28%,
+  42% {
+    transform: none;
+    opacity: 1;
+  }
+  52%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes vg-press {
+  0%,
+  29% {
+    transform: none;
+  }
+  33% {
+    transform: scale(0.9);
+  }
+  38%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes vg-badge {
+  0%,
+  33% {
+    transform: scale(0);
+  }
+  38% {
+    transform: scale(1.3);
+  }
+  43%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes vg-toast {
+  0%,
+  46% {
+    transform: translateY(140%);
+    opacity: 0;
+  }
+  56%,
+  92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(20%);
+    opacity: 0;
+  }
+}
+@keyframes vg-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(249 115 22 / 0.55);
+  }
+  60% {
+    box-shadow: 0 0 0 2.4cqw rgb(249 115 22 / 0);
+  }
+}
+@keyframes vg-count {
+  0%,
+  8% {
+    --n: 4;
+  }
+  70%,
+  100% {
+    --n: 27;
+  }
+}
+@keyframes vg-spark {
+  0%,
+  8% {
+    stroke-dashoffset: 100;
+  }
+  70%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes vg-note {
+  from {
+    transform: translateX(-3cqw);
+    opacity: 0;
+  }
+}
+@keyframes vg-wipe {
+  0%,
+  30% {
+    clip-path: inset(0 100% 0 0);
+  }
+  52%,
+  100% {
+    clip-path: inset(0);
+  }
+}
+@keyframes vg-before {
+  0%,
+  34% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes vg-after {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  52%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes vg-rise {
+  0%,
+  22% {
+    transform: translateY(31.2cqw);
+  }
+  58%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes vg-sink {
+  0%,
+  22% {
+    transform: translateY(-10.4cqw);
+  }
+  58%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes vg-grow {
+  from {
+    transform: scaleY(0.08);
+  }
+}
+
+/* ─── Case detail, opened on demand ────────────────────────── */
+
+.lm .pdialog {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.lm .pdialog-back {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.62);
+  backdrop-filter: blur(6px);
+  animation: lm-dim 0.4s both;
+}
+
+.lm .pdialog-panel {
+  position: relative;
+  width: min(100%, 46rem);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2rem var(--pad) 4rem;
+  --accent: var(--orange);
+  --fg: var(--bone);
+  --on: var(--ink);
+  --mute: #96918a;
+  --line: rgb(244 241 234 / 0.12);
+  background: var(--ink-2);
+  color: var(--bone);
+  box-shadow: -1px 0 0 var(--line);
+  animation: lm-slide 0.7s var(--ease) both;
+}
+
+@media (min-width: 768px) {
+  .lm .pdialog-panel {
+    padding: 2.5rem 3rem 5rem;
+  }
+}
+
+@keyframes lm-dim {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lm-slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.lm .browser {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background: #161617;
+  box-shadow: 0 0 0 1px rgb(244 241 234 / 0.1);
+}
+
+.lm .browser-view {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+}
+
+.lm .browser-view img {
+  position: absolute;
+  inset: 0 0 auto 0;
+  width: 100%;
+  height: auto;
+}
+
+.lm .service-plus {
+  transition: transform 0.6s var(--ease);
+}
+
+/* ─── FAQ ──────────────────────────────────────────────────── */
+
+.lm .faq-item {
+  border-top: 1px solid var(--line);
+}
+
+.lm .faq-item:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.lm .faq-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.6s var(--ease);
+}
+
+.lm .faq-item[data-open="true"] .faq-body {
+  grid-template-rows: 1fr;
+}
+
+.lm .faq-item[data-open="true"] .service-plus {
+  transform: rotate(135deg);
+}
+
+/* ─── Marquee ──────────────────────────────────────────────── */
+
+.lm .marquee {
+  display: flex;
+  width: max-content;
+  animation: lm-marquee 46s linear infinite;
+}
+
+.lm .marquee[data-reverse="true"] {
+  animation-direction: reverse;
+}
+
+.lm .marquee-wrap:hover .marquee {
+  animation-play-state: paused;
+}
+
+@keyframes lm-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ─── Contact ──────────────────────────────────────────────── */
+
+.lm .field {
+  width: 100%;
+  padding: 1rem 0;
+  border: 0;
+  border-bottom: 1px solid rgb(11 11 12 / 0.35);
+  background: transparent;
+  color: var(--ink);
+  font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+  font-weight: 500;
+  resize: none;
+  transition: border-color 0.3s;
+}
+
+.lm .field::placeholder {
+  color: rgb(11 11 12 / 0.45);
+}
+
+.lm .field:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+
+.lm .wordmark {
+  --wdth: 62;
+  font-variation-settings: "wdth" var(--wdth);
+  font-size: 13.4vw;
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lm .marquee,
+  .lm .beat-hint i,
+  .lm .pdialog-back,
+  .lm .pdialog-panel {
+    animation: none;
+  }
+}
