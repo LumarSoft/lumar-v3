@@ -192,6 +192,43 @@
   transform: translateY(-110%);
 }
 
+/* With the scene running, a band of the page's own color sits under the menu,
+   so text scrolling past never tangles with it. */
+.lm .nav-shade {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 49;
+  height: 5.5rem;
+  background-color: var(--on, var(--ink));
+  mask-image: linear-gradient(#000 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    background-color 0.5s,
+    opacity 0.4s;
+}
+
+.lm[data-stage="on"] .nav-shade {
+  opacity: 1;
+}
+
+.lm[data-stage="on"] .nav[data-hidden="true"] + .nav-shade,
+.lm:has(.menu[data-open="true"]) .nav-shade {
+  opacity: 0;
+}
+
+.lm .robot-spot {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .lm[data-stage="on"] .robot-spot {
+    display: block;
+    height: clamp(9rem, 26svh, 15rem);
+    margin-top: 1.5rem;
+  }
+}
+
 .lm .nav-links a {
   opacity: 0.6;
   transition: opacity 0.3s;
@@ -345,6 +382,162 @@
 
 .lm .show-cards {
   display: none;
+}
+
+/* The case card: one capture at a time, as large as the screen allows. */
+.lm .show-deck {
+  display: grid;
+  border-radius: 1.1rem;
+  background: #fff;
+}
+
+.lm .show-card {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(11 11 12 / 0.12),
+    0 26px 50px -26px rgb(11 11 12 / 0.5);
+  opacity: 0;
+  transform: translateX(36px) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 0.4s var(--ease),
+    transform 0.7s var(--ease);
+}
+
+.lm .show-card[data-on="true"] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.lm .show-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+}
+
+.lm .show-card-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.7rem;
+  padding-inline: 0.7rem;
+  background: #161617;
+  color: #96918a;
+}
+
+.lm .show-card-bar i {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: rgb(244 241 234 / 0.2);
+}
+
+.lm .show-card-bar em {
+  --mono-size: 9px;
+  margin-left: 0.5rem;
+  font-style: normal;
+}
+
+.lm .show-dots {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+}
+
+.lm .show-dots i {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--line);
+  transition:
+    width 0.5s var(--ease),
+    background-color 0.3s;
+}
+
+.lm .show-dots i[data-on="true"] {
+  width: 1.5rem;
+  background: var(--accent);
+}
+
+.lm .show-card {
+  cursor: pointer;
+}
+
+.lm .show-card img {
+  transition: scale 0.8s var(--ease);
+}
+
+.lm .show-card:hover img {
+  scale: 1.025;
+}
+
+/* What the beat promises, spelled out. */
+.lm .beat-points {
+  display: grid;
+  gap: 0.45rem;
+  max-width: 30rem;
+  margin-top: 1.25rem;
+  font-size: clamp(0.9rem, 1.15vw, 1.05rem);
+  font-weight: 600;
+}
+
+.lm .beat-points li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.lm .beat-points li::before {
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--orange);
+  content: "";
+  translate: 0 -0.1em;
+}
+
+/* The key can be taken from the robot's hands; without the scene there is no key. */
+.lm .key-take {
+  display: none;
+  margin-top: 1.5rem;
+}
+
+.lm[data-stage="on"] .key-take {
+  display: block;
+}
+
+.lm .key-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--accent);
+}
+
+.lm .key-hint i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: lm-key-pulse 1.6s var(--ease) infinite;
+}
+
+.lm .key-done {
+  font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+  font-weight: 800;
+}
+
+@keyframes lm-key-pulse {
+  50% {
+    opacity: 0.35;
+    scale: 1.7;
+  }
 }
 
 .lm .beat-word {
@@ -604,88 +797,24 @@
     margin-top: 0.9rem;
   }
 
-  .lm .show-deck {
-    display: grid;
-  }
-
-  .lm .show-card {
-    grid-area: 1 / 1;
-    overflow: hidden;
-    border-radius: 1.1rem;
-    background: #fff;
-    box-shadow:
-      0 0 0 1px rgb(11 11 12 / 0.12),
-      0 26px 50px -26px rgb(11 11 12 / 0.5);
-    opacity: 0;
-    transform: translateX(36px) scale(0.96);
-    pointer-events: none;
-    transition:
-      opacity 0.4s var(--ease),
-      transform 0.7s var(--ease);
-  }
-
-  .lm .show-card[data-on="true"] {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-  }
-
-  .lm .show-card img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    object-position: top;
-  }
-
-  .lm .show-card-bar {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-    height: 1.7rem;
-    padding-inline: 0.7rem;
-    background: #161617;
-    color: #96918a;
-  }
-
-  .lm .show-card-bar i {
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 50%;
-    background: rgb(244 241 234 / 0.2);
-  }
-
-  .lm .show-card-bar em {
-    --mono-size: 9px;
-    margin-left: 0.5rem;
-    font-style: normal;
-  }
-
-  .lm .show-dots {
-    display: flex;
-    gap: 0.35rem;
-    margin-top: 0.85rem;
-  }
-
-  .lm .show-dots i {
-    width: 0.4rem;
-    height: 0.4rem;
-    border-radius: 999px;
-    background: var(--line);
-    transition:
-      width 0.5s var(--ease),
-      background-color 0.3s;
-  }
-
-  .lm .show-dots i[data-on="true"] {
-    width: 1.5rem;
-    background: var(--accent);
-  }
-
   .lm.lm-motion .beat[data-beat="show"] .show-info {
     margin-top: 0.9rem;
     padding-top: 0;
     border-top: 0;
+  }
+
+  /* The key moment has more to say; on a phone it stays compact so the robot keeps its room. */
+  .lm .beat-points {
+    gap: 0.3rem;
+    margin-top: 0.9rem;
+  }
+
+  .lm .key-take {
+    margin-top: 1rem;
+  }
+
+  .lm.lm-motion .beat:has(.key-done) .beat-points {
+    display: none;
   }
 
   /* Room at the top of the closing section for the robot. */
@@ -714,6 +843,50 @@
     width: min(56vw, 52rem);
   }
 
+  /* Cases on a wide screen: the capture takes the right half, as large as it
+     fits, and the robot peeks from behind its top edge. */
+  .lm.lm-motion .beat[data-beat="show"] .beat-copy {
+    width: min(38vw, 36rem);
+  }
+
+  .lm.lm-motion .beat[data-beat="show"] .beat-word {
+    font-size: clamp(2.4rem, 4.6vw, 5rem);
+  }
+
+  .lm.lm-motion .show-cards {
+    position: absolute;
+    top: 6.5rem;
+    right: var(--pad);
+    bottom: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: min(48vw, 96svh);
+  }
+
+  .lm .show-card-bar {
+    height: 2.2rem;
+    padding-inline: 1rem;
+  }
+
+  .lm .show-card-bar em {
+    --mono-size: 11px;
+  }
+
+  .lm .show-dots {
+    margin-top: 1.1rem;
+  }
+
+  /* On a wide screen the robot works inside the service windows: it comes in
+     front of them and its hand is the pointer. */
+  .lm[data-front="on"] .lm-stage {
+    z-index: 6;
+  }
+
+  .lm[data-stage="on"] .vg-cursor {
+    display: none;
+  }
+
   .lm.lm-motion .beat-photo {
     position: absolute;
     top: 50%;
@@ -725,6 +898,12 @@
 
   .lm.lm-motion .contact-wrap > * {
     max-width: 52vw;
+  }
+}
+
+@media (max-width: 899px) and (max-height: 720px) {
+  .lm.lm-motion .beat-points {
+    display: none;
   }
 }
 

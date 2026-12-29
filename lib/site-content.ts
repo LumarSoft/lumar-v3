@@ -412,6 +412,8 @@ type Beat = {
   pain: string;
   word: string;
   body: string;
+  /** Short lines under the body, when the beat spells out what it promises. */
+  points?: string[];
 };
 
 export const STORY: Beat[] = [
@@ -460,7 +462,12 @@ export const STORY: Beat[] = [
     label: "Cómo trabajamos",
     pain: "Contraté a alguien y desapareció a la mitad.",
     word: "Es tuyo.",
-    body: "Hablás con quien construye, de principio a fin. Y el código, limpio y documentado, queda en tus manos.",
+    body: "Hablás con quien construye, de principio a fin. Y cuando terminamos, el proyecto queda en tus manos, no atado a nosotros.",
+    points: [
+      "Código limpio y documentado",
+      "Sin dependencias artificiales con nosotros",
+      "Lo seguís con quien quieras",
+    ],
   },
   {
     beat: "team",

@@ -19,6 +19,7 @@ export function Story() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [shot, setShot] = useState(0);
   const [open, setOpen] = useState<CaseStudy | null>(null);
+  const [picked, setPicked] = useState(false);
 
   useEffect(() => {
     const node = canvas.current;
@@ -30,7 +31,13 @@ export function Story() {
     import("./stage")
       .then(({ createStage }) => {
         if (cancelled) return;
-        stage = createStage(node, root, { onShot: setShot });
+        stage = createStage(node, root, {
+          onShot: setShot,
+          onKey: () => {
+            setPicked(true);
+            trackEvent("llave", "agarrada");
+          },
+        });
         root.dataset.stage = "on";
       })
       .catch(() => {
@@ -120,6 +127,36 @@ export function Story() {
               )}
               <h2 className="beat-word display">{beat.word}</h2>
               <p className="beat-body">{beat.body}</p>
+              {beat.points && (
+                <ul className="beat-points">
+                  {beat.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+              )}
+              {beat.beat === "key" && (
+                <div className="key-take" aria-live="polite">
+                  {picked ? (
+                    <>
+                      <p className="key-done">
+                        Listo, ya es tuya. ¿Arrancamos?
+                      </p>
+                      <CtaLink
+                        href={whatsappUrl()}
+                        className="mt-4"
+                        track="llave-whatsapp"
+                      >
+                        Contanos tu proyecto
+                      </CtaLink>
+                    </>
+                  ) : (
+                    <p className="key-hint mono">
+                      <i aria-hidden="true" />
+                      Tocá la llave: es tuya
+                    </p>
+                  )}
+                </div>
+              )}
 
               {beat.beat === "show" && (
                 <div className="show-cards">

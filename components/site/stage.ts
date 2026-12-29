@@ -89,15 +89,18 @@ const WIDE: Record<string, Pose> = {
     eye: 1.25,
     bubble: 1,
   }),
-  draw: pose({ x: 0.82, s: 0.82, ry: -0.5, frame: 1, eye: 0.85 }),
-  build: pose({ x: 0.82, s: 0.82, ry: -0.5, frame: 1, eye: 0.9 }),
+  draw: pose({ x: 0.72, s: 0.72, ry: -0.5, frame: 1, eye: 0.85 }),
+  build: pose({ x: 0.72, s: 0.72, ry: -0.5, frame: 1, eye: 0.9 }),
+  // It peeks from behind the case card, hands on its top edge. Where and how
+  // big comes from the card itself: see place().
   show: pose({
-    x: 0.74,
-    y: -0.12,
-    s: 0.82,
-    ry: -0.45,
-    frame: 1,
-    rh: [-0.25, 0.5, 0.9],
+    x: 0.45,
+    y: 0.6,
+    s: 0.5,
+    ry: 0,
+    lh: [-0.85, 0, 0.5],
+    rh: [0.85, 0, 0.5],
+    eye: 0.9,
   }),
   key: pose({ x: 0.48, s: 1.15, ry: -0.18, ...HOLD }),
   team: pose({
@@ -294,6 +297,8 @@ function box(w: number, h: number, d: number, r: number) {
 export type StageOptions = {
   /** Called when the case on the robot's screen changes. */
   onShot?: (index: number) => void;
+  /** Called once, when the visitor takes the key the robot offers. */
+  onKey?: () => void;
 };
 
 export function createStage(
@@ -634,6 +639,10 @@ export function createStage(
     height: number;
     /** Where the text starts inside the beat's stage, in px; null when it has no stage. */
     free: number | null;
+    /** The case card inside the beat's stage, in px; null when the beat has none. */
+    card: { left: number; top: number; width: number } | null;
+    /** Room the section keeps free for the robot on wide screens, if it has any. */
+    spot: HTMLElement | null;
   };
   let beats: Beat[] = [];
   let width = 0;
@@ -651,9 +660,19 @@ export function createStage(
     camera.updateProjectionMatrix();
     halfH = Math.tan(MathUtils.degToRad(FOV / 2)) * DIST;
     halfW = halfH * camera.aspect;
+    const cardOf = (el: HTMLElement) => {
+      const stageEl = el.querySelector<HTMLElement>(".beat-stage");
+      const deck = el.querySelector<HTMLElement>(".show-deck");
+      if (!stageEl || !deck || !deck.offsetWidth) return null;
+      const a = stageEl.getBoundingClientRect();
+      const b = deck.getBoundingClientRect();
+      return { left: b.left - a.left, top: b.top - a.top, width: b.width };
+    };
     beats = [...root.querySelectorAll<HTMLElement>("[data-beat]")].map(
       (el) => ({
         el,
+        card: cardOf(el),
+        spot: el.querySelector<HTMLElement>("[data-robot-spot]"),
         name: el.dataset.beat ?? "hero",
         theme: el.dataset.bg ?? "ink",
         top: el.getBoundingClientRect().top + window.scrollY,
@@ -680,7 +699,19 @@ export function createStage(
   };
   const onDown = (e: PointerEvent) => {
     if (!overRobot(e)) return;
-    reactAt = (performance.now() - start) / 1000;
+    const at = (performance.now() - start) / 1000;
+    if (offering) {
+      // The visitor takes the key: it flies to them and the robot approves.
+      pickedAt = at;
+      reactAt = at + 0.45;
+      reactKind = 2;
+      options.onKey?.();
+      // The text changes once the key is taken; read the layout again.
+      window.setTimeout(measure, 80);
+      window.setTimeout(measure, 500);
+      return;
+    }
+    reactAt = at;
     reactKind = (reactKind + 1) % 5;
   };
   window.addEventListener("pointerdown", onDown);
@@ -695,7 +726,54 @@ export function createStage(
    * starts, whatever the height of the screen.
    */
   const place = (base: Pose, beat: Beat): Pose => {
-    if (!narrow || beat.free === null || beat.name === "contact") return base;
+    if (!narrow) {
+      const perUnit = (height * 0.46) / 3.2;
+      if (beat.name === "services" && work) {
+        // Working inside the service window: wherever the job is.
+        return {
+          ...base,
+          x: (2 * work.body[0]) / width - 1,
+          y: 1 - (2 * work.body[1]) / height,
+          s: SERVICE_SCALE,
+          ry: 0,
+          tilt: 0,
+        };
+      }
+      if (beat.spot) {
+        // The section keeps a free spot for it, and it stays there as the page scrolls.
+        const room = beat.spot.getBoundingClientRect();
+        if (room.width > 0) {
+          const scale = Math.min(0.5, room.height / (3.9 * perUnit));
+          return {
+            ...base,
+            x: (2 * (room.left + 1.7 * perUnit * scale)) / width - 1,
+            y: 1 - (2 * (room.top + 2.5 * perUnit * scale)) / height,
+            s: scale,
+          };
+        }
+      }
+      if (beat.name !== "show" || !beat.card) return base;
+      // Behind the case card, chest level with its top edge, as big as the
+      // room above the card allows. The card scrolls into place and away, and
+      // the robot goes with it.
+      const scale = Math.min(
+        0.62,
+        Math.max(70, beat.card.top - 60) / (2.25 * perUnit),
+      );
+      const scrollY = window.scrollY;
+      const lead =
+        scrollY < beat.top
+          ? beat.top - scrollY
+          : Math.min(0, beat.top + beat.height - height - scrollY);
+      const chest = beat.card.top + lead + 0.25 * perUnit * scale;
+      return {
+        ...base,
+        x: (2 * (beat.card.left + beat.card.width * 0.42)) / width - 1,
+        y: 1 - (2 * chest) / height,
+        s: scale,
+      };
+    }
+    if (beat.free === null || beat.name === "contact") return base;
     const withFrame = beat.name === "draw" || beat.name === "build";
     // Over the cases card it may dip behind its top edge, as if peeking.
     const peek = beat.name === "show" ? 64 : 0;
@@ -719,6 +797,170 @@ export function createStage(
     };
   };
 
+  // --- Services: on a wide screen the robot operates the little interfaces ---
+  type Px = [number, number];
+  type Work = {
+    /** Where its chest goes, in px on screen. */
+    body: Px;
+    /** What each hand touches, if anything. */
+    left: Px | null;
+    right: Px | null;
+    /** How far the hands have reached, 0 to 1, and how hard they press. */
+    reach: number;
+    press: number;
+    look: Px;
+    glad: number;
+    cheer: number;
+  };
+  type Service = { item: HTMLElement; vg: HTMLElement };
+  const SERVICE_SCALE = 0.42;
+  const LOOP = 7000; // every little interface runs on a 7 s loop
+  let services: Service[] = [];
+  let work: Work | null = null;
+  const sync = { index: -1, at: 0, base: 0 };
+  const within = (a: number, b: number, x: number) =>
+    smooth(clamp01((x - a) / (b - a)));
+  const mixPx = (a: Px, b: Px, k: number): Px => [
+    mix(a[0], b[0], k),
+    mix(a[1], b[1], k),
+  ];
+  const centerOf = (el: Element | null, fallback: Px): Px => {
+    if (!el) return fallback;
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
+  const serviceWork = (time: number): Work | null => {
+    if (!services.length || !services[0].item.isConnected)
+      services = [
+        ...root.querySelectorAll<HTMLElement>(
+          '.svc-pin[data-staged="true"] .svc-item',
+        ),
+      ].flatMap((item) => {
+        const vg = item.querySelector<HTMLElement>(".vg");
+        return vg ? [{ item, vg }] : [];
+      });
+    const index = services.findIndex((s) => s.item.dataset.on === "true");
+    if (index < 0) return null;
+    const { vg } = services[index];
+    const find = (q: string) => vg.querySelector<HTMLElement>(q);
+    // The interfaces are CSS loops; read where theirs is, then keep time.
+    if (index !== sync.index || time - sync.at > 2) {
+      const ref = find(
+        [".vg-press", ".vg-count", ".vg-app", ".vg-rank-you"][index] ?? "*",
+      );
+      const anim = ref?.getAnimations()[0];
+      sync.index = index;
+      sync.at = time;
+      sync.base = Number(anim?.currentTime ?? 0);
+    }
+    const ph = ((sync.base + (time - sync.at) * 1000) % LOOP) / LOOP;
+    const box = vg.getBoundingClientRect();
+    const u = ((height * 0.46) / 3.2) * SERVICE_SCALE; // px per unit of robot
+    const at = (fx: number, fy: number): Px => [
+      box.left + box.width * fx,
+      box.top + box.height * fy,
+    ];
+
+    if (index === 0) {
+      // Shop: its hand is the pointer. It presses "Agregar", the cart counts
+      // it and the seller answers.
+      const button = centerOf(find(".vg-press"), at(0.5, 0.88));
+      const there = within(0.03, 0.22, ph) * (1 - within(0.9, 0.98, ph));
+      return {
+        // It stands under the button and reaches up, so it never hides what it presses.
+        body: mixPx(
+          at(-0.12, 0.72),
+          [button[0] - 0.75 * u, button[1] + 2.35 * u],
+          there,
+        ),
+        left: null,
+        right: button,
+        reach: within(0.1, 0.26, ph) * (1 - within(0.37, 0.44, ph)),
+        press: clamp01(1 - Math.abs(ph - 0.33) / 0.035),
+        look:
+          ph < 0.37
+            ? button
+            : ph < 0.47
+              ? centerOf(find(".vg-badge"), at(0.9, 0.05))
+              : centerOf(find(".vg-toast"), at(0.7, 0.88)),
+        glad: within(0.5, 0.58, ph) * (1 - within(0.9, 0.97, ph)),
+        cheer: 0,
+      };
+    }
+    if (index === 1) {
+      // Landing: it presses "Pedir presupuesto" and watches the enquiries climb.
+      const button = centerOf(find(".vg-pulse"), at(0.2, 0.72));
+      const there =
+        ph < 0.5 ? 1 - within(0.16, 0.3, ph) : within(0.84, 0.96, ph);
+      const watching = ph > 0.14 && ph < 0.86;
+      return {
+        body: mixPx(
+          at(0.45, 1.13),
+          [button[0] + 0.75 * u, button[1] + 2.35 * u],
+          there,
+        ),
+        left: button,
+        right: null,
+        reach: ph < 0.5 ? 1 - within(0.1, 0.16, ph) : within(0.9, 0.98, ph),
+        press: clamp01(1 - Math.abs(ph - 0.06) / 0.035),
+        look: watching ? centerOf(find(".vg-count"), at(0.75, 0.3)) : button,
+        glad: within(0.55, 0.68, ph) * (1 - within(0.84, 0.9, ph)),
+        cheer: within(0.68, 0.72, ph) * (1 - within(0.8, 0.86, ph)),
+      };
+    }
+    if (index === 2) {
+      // Custom app: it drags the system across, over the spreadsheet.
+      const app = find(".vg-app");
+      const inset = app
+        ? parseFloat(getComputedStyle(app).clipPath.split(" ")[1] ?? "0")
+        : 0;
+      const across =
+        ph > 0.9 ? 1 - within(0.9, 1, ph) : 1 - clamp01(inset / 100);
+      const grip = at(0.04 + across * 0.92, 0.5);
+      return {
+        body: [grip[0] + 0.35 * u, grip[1] + 1.75 * u],
+        left: grip,
+        right: null,
+        reach: within(0.2, 0.3, ph) * (1 - within(0.54, 0.62, ph)),
+        press: 0,
+        look: ph < 0.3 ? at(0.45, 0.4) : ph < 0.56 ? grip : at(0.55, 0.35),
+        glad: within(0.56, 0.64, ph) * (1 - within(0.86, 0.92, ph)),
+        cheer: 0,
+      };
+    }
+    // Presence: it lifts the business up to the first result, then watches
+    // the visits grow.
+    const rank = find(".vg-rank-you")?.getBoundingClientRect();
+    if (!rank) return null;
+    const holding = ph < 0.7 ? 1 - within(0.6, 0.68, ph) : within(0.92, 1, ph);
+    const under: Px = [rank.left + rank.width * 0.74, rank.bottom + 2.25 * u];
+    return {
+      body: mixPx(at(0.62, 1.13), under, holding),
+      left: [rank.left + rank.width * 0.6, rank.bottom + 0.12 * u],
+      right: [rank.left + rank.width * 0.88, rank.bottom + 0.12 * u],
+      reach: holding,
+      press: 0,
+      look:
+        holding > 0.5
+          ? [rank.left + rank.width * 0.5, rank.top]
+          : at(0.86, 0.45),
+      glad: within(0.64, 0.72, ph) * (1 - within(0.9, 0.96, ph)),
+      cheer: within(0.7, 0.74, ph) * (1 - within(0.82, 0.88, ph)),
+    };
+  };
+  /** A point on screen, as a place next to the robot at a given depth. */
+  const reachFor = (px: Px, z: number): Vec => {
+    const unit = Math.max(0.001, actor.scale.x);
+    const wz = actor.position.z + z * unit;
+    const spread = (DIST - wz) / DIST;
+    return [
+      (((2 * px[0]) / width - 1) * halfW * spread - actor.position.x) / unit,
+      ((1 - (2 * px[1]) / height) * halfH * spread - actor.position.y) / unit,
+      z,
+    ];
+  };
+  let front = false;
+
   let activeEl: HTMLElement | null = null;
   let shotIndex = -1;
   let themeKey = "";
@@ -727,6 +969,7 @@ export function createStage(
   let prevIndex = 0;
   let enteredAt = 0;
   let flights = 0;
+  let sweepDir = -1;
   let flightFrom: Pose | null = null;
   let lastPose: Pose | null = null;
   let flip = 0;
@@ -734,6 +977,8 @@ export function createStage(
   let bornAt = -1;
   let reactAt = -10;
   let reactKind = 0;
+  let offering = false;
+  let pickedAt = -1;
   let overNow = false;
   let hover = 0;
   let rush = 0;
@@ -769,6 +1014,8 @@ export function createStage(
       if (activeIndex !== -1 && lastPose) {
         prevIndex = activeIndex;
         flightFrom = { ...lastPose };
+        // The arc bows toward the middle of the screen, on the side it leaves from.
+        sweepDir = -Math.sign(lastPose.x || 1);
         flights++;
       }
       activeIndex = at0;
@@ -780,6 +1027,17 @@ export function createStage(
     const cur = flying ? (beats[prevIndex] ?? act) : act;
     const next = flying ? act : undefined;
     const t = flying ? smooth((time - enteredAt) / FLIGHT) : 0;
+    work = !narrow && act.name === "services" ? serviceWork(time) : null;
+    // Working on a service it comes in front of the window; elsewhere it stays behind the page.
+    const inFront =
+      !narrow &&
+      ((work !== null && (!flying || t > 0.6)) ||
+        (flying && cur.name === "services" && t < 0.5));
+    if (inFront !== front) {
+      front = inFront;
+      if (front) root.dataset.front = "on";
+      else delete root.dataset.front;
+    }
     /** How far a moment has played, 0 to 1: by the clock, starting once the robot arrives. */
     const played = (name: string) =>
       name === act.name
@@ -790,7 +1048,11 @@ export function createStage(
         : 1;
     /** How far the page has scrolled through a moment; only for what the scroll itself picks. */
     const scrolled = (beat: Beat) =>
-      clamp01((y - beat.top) / Math.max(1, beat.height - height));
+      beat.height - height < height * 0.6
+        ? // A section that just scrolls by: from the moment it becomes the
+          // active one until the next one does.
+          clamp01((y + height / 2 - beat.top) / Math.max(1, beat.height))
+        : clamp01((y - beat.top) / Math.max(1, beat.height - height));
     const progress = (beat: Beat) =>
       BY_SCROLL.has(beat.name) ? scrolled(beat) : played(beat.name);
 
@@ -855,6 +1117,7 @@ export function createStage(
             0,
           ];
         case "services": {
+          if (work) return [0, 0, 0];
           const f = Math.min(PERCHES.length - 1.001, q * PERCHES.length);
           const a = PERCHES[Math.floor(f)];
           const b = PERCHES[Math.min(PERCHES.length - 1, Math.floor(f) + 1)];
@@ -906,6 +1169,7 @@ export function createStage(
       weight("listen") +
       weight("key") +
       (narrow ? 0 : weight("team")) +
+      (work ? 1 : 0) +
       (time - reactAt < 1.15 ? 1 : 0) +
       waving +
       Math.abs(rush) * 3;
@@ -915,6 +1179,7 @@ export function createStage(
       clamp01(1 - busy);
     now.tilt += idle * idlePose.tilt;
     now.eye = mix(now.eye, idlePose.eye, idle);
+    if (work) now.eye = mix(now.eye, 0.55, work.glad * weight("services"));
     lastPose = now;
 
     pointer.sx += (pointer.x - pointer.sx) * 0.06;
@@ -980,16 +1245,30 @@ export function createStage(
         (dot.position.y = Math.max(0, Math.sin(time * 5 - k * 0.7)) * 0.12),
     );
 
-    // The key comes toward the visitor as the beat plays.
+    // The key: the robot holds it out to the visitor, and a click takes it.
     const give = weight("key") * smooth(played("key"));
+    const taken = pickedAt < 0 ? 0 : clamp01((time - pickedAt) / 0.75);
+    const offer = give * (1 - smooth(clamp01(taken * 2)));
+    offering = act.name === "key" && !flying && give > 0.6 && pickedAt < 0;
+    // Where the camera is, seen from the robot: the key flies there when taken.
+    const camX = -actor.position.x / Math.max(0.001, actor.scale.x);
+    const camY = -actor.position.y / Math.max(0.001, actor.scale.x);
+    const camZ = (DIST - actor.position.z) / Math.max(0.001, actor.scale.x);
+    const fly = 0.86 * Math.pow(taken, 1.6);
     keyProp.position.set(
-      -0.4,
-      -0.2 + Math.sin(time * 1.8) * 0.04,
-      1.2 + give * 1.1,
+      mix(-0.2, camX, fly),
+      mix(-0.25 + give * 0.3 + Math.sin(time * 1.8) * 0.05, camY, fly),
+      mix(1.2 + give * 1.2, camZ, fly),
     );
-    keyProp.rotation.set(0.1, Math.sin(time * 1.1) * 0.5, -0.5);
+    keyProp.rotation.set(0.1, Math.sin(time * 1.1) * 0.5 + taken * 2.4, -0.5);
     keyProp.scale.setScalar(
-      Math.max(0.0001, smooth(clamp01(now.key)) * (0.75 + give * 0.3)),
+      Math.max(
+        0.0001,
+        smooth(clamp01(now.key)) *
+          (0.75 + give * 0.2) *
+          (1 + (offering ? Math.sin(time * 4.2) * 0.05 : 0)) *
+          (1 - smooth(clamp01((taken - 0.75) / 0.25))),
+      ),
     );
 
     // Robot: it follows its mark with a little lag, drifts while idle, hops
@@ -1012,7 +1291,10 @@ export function createStage(
     const since = clamp01((time - reactAt) / 1.15);
     const kind = since < 1 ? reactKind : -1;
     const reacting = kind === -1 ? 0 : Math.sin(since * Math.PI);
-    const cheering = kind === 0 || kind === 1 || kind === 3 ? reacting : 0;
+    const cheering = Math.max(
+      kind === 0 || kind === 1 || kind === 3 ? reacting : 0,
+      work ? work.cheer * weight("services") : 0,
+    );
     const spin = kind === 0 ? Math.PI * 2 * smooth(since) : 0;
     const somersault = kind === 3 ? Math.PI * 2 * smooth(since) : 0;
     const hop =
@@ -1051,8 +1333,7 @@ export function createStage(
     // screen, alternately swooping toward the camera and off into the distance,
     // and while it waits it circles in depth.
     const toward = flights % 2 === 0;
-    const sweep =
-      -Math.sign(at.x || 1) * travel * (narrow ? 0.16 : 0.4) * halfW;
+    const sweep = sweepDir * travel * (narrow ? 0.16 : 0.3) * halfW;
     const orbit =
       weight("hero") +
       weight("contact") +
@@ -1062,11 +1343,17 @@ export function createStage(
       travel * (toward ? 5 : -10) * (narrow ? 0.4 : 1) +
       Math.sin(time * 0.31) * 1.3 +
       Math.sin(time * 0.25) * 2.6 * orbit * (narrow ? 0.4 : 1);
+    // On a wide screen it never ends up cut by the edge.
+    const edge = narrow ? Infinity : Math.max(0, halfW * 0.95 - 1.3 * unit);
     actor.position.set(
-      at.x * halfW +
-        driftX * unit +
-        sweep +
-        Math.cos(time * 0.25) * 0.05 * halfW * orbit,
+      MathUtils.clamp(
+        at.x * halfW +
+          driftX * unit +
+          sweep +
+          Math.cos(time * 0.25) * 0.05 * halfW * orbit,
+        -edge,
+        edge,
+      ),
       at.y * halfH + driftY * unit - arriving * halfH * 2.2,
       depth,
     );
@@ -1103,8 +1390,11 @@ export function createStage(
           return [-0.2, 0.3, 0.6 * (1 - give)];
         case "team":
           return narrow ? [0, -2, 0.5] : [3.6, 2.4, 0.9];
-        case "services":
-          return [-2.6, -1.6, 0.75];
+        case "services": {
+          if (!work) return [-2.6, -1.6, 0.75];
+          const seen = reachFor(work.look, 0);
+          return [seen[0], seen[1], 0.95];
+        }
         case "voices":
           return [-3.2, -1.4, 0.75];
         case "faq":
@@ -1139,7 +1429,8 @@ export function createStage(
       roll + bank + Math.sin(time * 1.3) * 0.03 - gaze.yaw * 0.06;
     robot.rotation.x =
       weight("listen") * 0.12 +
-      (weight("draw") + weight("build")) * 0.08 -
+      (weight("draw") + weight("build")) * 0.08 +
+      offer * 0.16 -
       rush * 0.4 +
       somersault;
     const press =
@@ -1180,14 +1471,32 @@ export function createStage(
       1 + Math.sin(time * 13) * 0.14 + thrust,
       1,
     );
-    shadow.scale.setScalar(1 - body.position.y * 1.5);
+    shadow.scale.setScalar(front ? 0.0001 : 1 - body.position.y * 1.5);
 
     // Hands: the pose, plus whatever the beat has them doing.
-    let targetL: Vec = [now.lh[0], now.lh[1], now.lh[2] + give * 0.9];
-    let targetR: Vec = [now.rh[0], now.rh[1], now.rh[2] + give * 0.9];
+    // Offering the key, both hands reach out under it; once it is taken they rest.
+    const gave = weight("key") * smooth(taken);
+    let targetL: Vec = mixVec(
+      mixVec(now.lh, [-0.4, -0.62, 1.95], offer),
+      REST_L,
+      gave,
+    );
+    let targetR: Vec = mixVec(
+      mixVec(now.rh, [0.3, -0.62, 1.95], offer),
+      REST_R,
+      gave,
+    );
     if (idle > 0.01) {
       targetL = mixVec(targetL, idlePose.l, idle);
       targetR = mixVec(targetR, idlePose.r, idle);
+    }
+    if (work) {
+      const working = weight("services") * work.reach;
+      const depth = 0.75 + work.press * 0.45;
+      if (work.left)
+        targetL = mixVec(targetL, reachFor(work.left, depth), working);
+      if (work.right)
+        targetR = mixVec(targetR, reachFor(work.right, depth), working);
     }
     const drawing = weight("draw");
     if (drawing > 0.01) {
@@ -1256,7 +1565,7 @@ export function createStage(
       waving * Math.sin(time * 7) * 0.45 -
       weight("team") * (narrow ? 0 : 1.1) +
       wink * Math.sin(time * 9) * 0.5;
-    handL.rotation.x = handR.rotation.x = -give * 0.5;
+    handL.rotation.x = handR.rotation.x = -offer * 0.5;
 
     // A soft light under the robot, where the page is dark.
     root.style.setProperty("--rx", `${((at.x + 1) / 2) * 100}%`);
@@ -1271,6 +1580,7 @@ export function createStage(
     destroy() {
       cancelAnimationFrame(frameId);
       observer.disconnect();
+      delete root.dataset.front;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       root.style.cursor = "";
