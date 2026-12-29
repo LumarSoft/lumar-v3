@@ -122,7 +122,49 @@ export function Story() {
               <p className="beat-body">{beat.body}</p>
 
               {beat.beat === "show" && (
-                <div className="mt-8 max-w-md border-t border-[var(--line)] pt-5">
+                <div className="show-cards">
+                  <div className="show-deck">
+                    {CASES.map((item, n) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="show-card"
+                        data-on={n === shot}
+                        aria-hidden={n !== shot}
+                        tabIndex={n === shot ? 0 : -1}
+                        aria-label={`Ver el caso ${item.client}`}
+                        onClick={() => openCase(item)}
+                      >
+                        <span className="show-card-bar">
+                          <i />
+                          <i />
+                          <i />
+                          <em className="mono">
+                            {item.url
+                              ? item.url.replace(/^https?:\/\//, "")
+                              : item.category}
+                          </em>
+                        </span>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.image}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <div className="show-dots" aria-hidden="true">
+                    {CASES.map((item, n) => (
+                      <i key={item.id} data-on={n === shot} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {beat.beat === "show" && (
+                <div className="show-info mt-8 max-w-md border-t border-[var(--line)] pt-5">
                   <p className="mono text-[var(--mute)]">
                     {current.number} ·{" "}
                     {current.own ? "Producto propio" : current.category}
@@ -130,7 +172,7 @@ export function Story() {
                   <p className="mt-1 text-2xl font-extrabold tracking-tight md:text-4xl">
                     {current.client}
                   </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[var(--mute)] md:text-base">
+                  <p className="show-summary mt-1 text-sm leading-relaxed text-[var(--mute)] md:text-base">
                     {current.summary}
                   </p>
                   <button

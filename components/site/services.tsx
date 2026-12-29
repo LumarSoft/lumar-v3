@@ -265,7 +265,7 @@ export function Services() {
         trigger.current = ScrollTrigger.create({
           trigger: ".svc-pin",
           start: "top top",
-          end: `+=${COUNT * 90}%`,
+          end: `+=${COUNT * 55}%`,
           pin: true,
           onUpdate: (self) =>
             setActive(Math.min(COUNT - 1, Math.floor(self.progress * COUNT))),

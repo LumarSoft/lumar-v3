@@ -343,6 +343,10 @@
   display: none;
 }
 
+.lm .show-cards {
+  display: none;
+}
+
 .lm .beat-word {
   --wdth: 112;
   margin-top: 1rem;
@@ -395,19 +399,19 @@
   --on: inherit;
   --mute: inherit;
   --line: inherit;
-  height: 230svh;
+  height: 165svh;
   padding: 0;
   background: transparent;
   color: inherit;
 }
 
 .lm.lm-motion .beat.beat-hero[data-bg] {
-  height: 190svh;
+  height: 135svh;
 }
 
 /* Five cases pass on the robot's screen, so this beat runs longer. */
 .lm.lm-motion .beat[data-beat="show"] {
-  height: 420svh;
+  height: 310svh;
 }
 
 .lm.lm-motion .beat.beat-flow {
@@ -579,11 +583,109 @@
     font-size: min(10vw, 2.7rem);
   }
 
-  /* The cases beat carries the most text; on a phone it keeps only what the
-     screen above needs, so the robot and its screen get the room. */
+  /* Cases on a phone: the capture is a card as wide as the screen, one case at
+     a time, and the robot peeks over its top edge. */
   .lm.lm-motion .beat[data-beat="show"] .beat-body,
-  .lm.lm-motion .beat[data-beat="show"] .show-list {
+  .lm.lm-motion .beat[data-beat="show"] .show-list,
+  .lm.lm-motion .beat[data-beat="show"] .show-summary {
     display: none;
+  }
+
+  .lm.lm-motion .beat[data-beat="show"] .beat-stage {
+    padding-bottom: 3.25rem;
+  }
+
+  .lm.lm-motion .beat[data-beat="show"] .beat-word {
+    display: none;
+  }
+
+  .lm.lm-motion .show-cards {
+    display: block;
+    margin-top: 0.9rem;
+  }
+
+  .lm .show-deck {
+    display: grid;
+  }
+
+  .lm .show-card {
+    grid-area: 1 / 1;
+    overflow: hidden;
+    border-radius: 1.1rem;
+    background: #fff;
+    box-shadow:
+      0 0 0 1px rgb(11 11 12 / 0.12),
+      0 26px 50px -26px rgb(11 11 12 / 0.5);
+    opacity: 0;
+    transform: translateX(36px) scale(0.96);
+    pointer-events: none;
+    transition:
+      opacity 0.4s var(--ease),
+      transform 0.7s var(--ease);
+  }
+
+  .lm .show-card[data-on="true"] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .lm .show-card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .lm .show-card-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 1.7rem;
+    padding-inline: 0.7rem;
+    background: #161617;
+    color: #96918a;
+  }
+
+  .lm .show-card-bar i {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: rgb(244 241 234 / 0.2);
+  }
+
+  .lm .show-card-bar em {
+    --mono-size: 9px;
+    margin-left: 0.5rem;
+    font-style: normal;
+  }
+
+  .lm .show-dots {
+    display: flex;
+    gap: 0.35rem;
+    margin-top: 0.85rem;
+  }
+
+  .lm .show-dots i {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 999px;
+    background: var(--line);
+    transition:
+      width 0.5s var(--ease),
+      background-color 0.3s;
+  }
+
+  .lm .show-dots i[data-on="true"] {
+    width: 1.5rem;
+    background: var(--accent);
+  }
+
+  .lm.lm-motion .beat[data-beat="show"] .show-info {
+    margin-top: 0.9rem;
+    padding-top: 0;
+    border-top: 0;
   }
 
   /* Room at the top of the closing section for the robot. */
@@ -642,6 +744,18 @@
   --line: rgb(244 241 234 / 0.12);
   background: var(--ink);
   color: var(--bone);
+}
+
+/* With the scene running, these sections are part of it: the robot shows through. */
+.lm[data-stage="on"] .sheet.scene {
+  --accent: inherit;
+  --fg: inherit;
+  --on: inherit;
+  --mute: inherit;
+  --line: inherit;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
 }
 
 .lm .wrap {
