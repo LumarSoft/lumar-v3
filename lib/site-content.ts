@@ -1,8 +1,10 @@
 // Copy and data for the public landing. One place to edit what the site says.
 
 export const HERO = {
-  lines: ["Eso que imaginás", "para tu empresa,", "lo construimos."],
-  sub: "Trabajás directamente con el equipo que desarrolla tu proyecto. Plazos claros, sin intermediarios y sin sorpresas al final.",
+  /** The last word is also painted, huge, behind the pieces. */
+  lead: "Eso que imaginás para tu empresa, lo",
+  word: "construimos",
+  sub: "Trabajás directo con quienes lo desarrollan. Plazos claros y sin intermediarios.",
   cta: "Contanos qué necesitás",
 } as const;
 
@@ -290,59 +292,90 @@ export const CASES: CaseStudy[] = [
   },
 ];
 
+/* ─── How we work ──────────────────────────────────────────── */
+
+type Moment = {
+  scene: "listen" | "plan" | "dates" | "key";
+  id?: string;
+  /** Something clients told us about their last provider. */
+  pain: string;
+  title: string;
+  body: string;
+};
+
+export const PROCESS: Moment[] = [
+  {
+    scene: "listen",
+    id: "proceso",
+    pain: "Me entregaron algo genérico, que no tenía nada que ver con mi negocio.",
+    title: "Antes de cotizarte, te preguntamos.",
+    body: "Hablás con quien va a hacer el trabajo. Primero entendemos tu problema y recién ahí te proponemos algo.",
+  },
+  {
+    scene: "plan",
+    pain: "No entendí nada de lo que me explicaron.",
+    title: "Ves cómo va a quedar antes de que escribamos código.",
+    body: "Armamos el plano con vos y te lo mostramos en castellano. Nada de templates con tu logo pegado.",
+  },
+  {
+    scene: "dates",
+    pain: "Tardaron meses y el resultado fue mediocre.",
+    title: "Si tarda dos semanas, te decimos dos semanas.",
+    body: "Dividimos el trabajo en etapas. Ves cada avance, lo probás y lo aprobás antes de seguir.",
+  },
+];
+
+export const HANDOVER: Moment = {
+  scene: "key",
+  pain: "Ya tuve un desarrollador que desapareció a mitad del proyecto.",
+  title: "Cuando terminamos, todo queda en tus manos.",
+  body: "Código limpio y documentado, sin ataduras. Si mañana querés seguir con otro equipo, podés.",
+};
+
 /* ─── Services ─────────────────────────────────────────────── */
 
 export const SERVICES = [
   {
-    number: "01",
+    scene: "shop",
     title: "Ecommerce",
-    tag: "Tiendas online",
     description:
-      "Vendé online sin perder el trato personalizado que te diferencia. Diseñamos cada flujo de compra pensando en tus clientes reales, no en un template genérico.",
+      "Vendé online sin perder el trato personalizado que te diferencia.",
     points: [
-      "Flujo de compra adaptado a tu negocio",
-      "Integración con medios de pago locales",
-      "Panel de gestión simple, sin curva de aprendizaje",
-      "Pensado para vender desde el día uno",
+      "Compra pensada para tus clientes reales",
+      "Medios de pago locales",
+      "Un panel simple para manejar todo",
     ],
   },
   {
-    number: "02",
+    scene: "phone",
     title: "Landing pages",
-    tag: "Conversión",
-    description:
-      "Una página que convierte visitas en consultas reales. Sin distracciones, con un objetivo claro y textos pensados para tu cliente.",
+    description: "Una página que convierte visitas en consultas reales.",
     points: [
-      "Diseño enfocado en un solo objetivo",
-      "Textos pensados para tu público",
-      "Velocidad de carga cuidada",
-      "Integración con WhatsApp y formularios",
+      "Un solo objetivo, sin distracciones",
+      "Textos pensados para tu cliente",
+      "Conectada con tu WhatsApp",
     ],
   },
   {
-    number: "03",
+    scene: "gears",
     title: "Apps web a medida",
-    tag: "Sistemas y paneles",
     description:
-      "Si ninguna herramienta existente te cierra, la construimos para vos. Sistemas internos, paneles y automatizaciones que encajan en tu operación, no al revés.",
+      "Si ninguna herramienta existente te cierra, la construimos para vos.",
     points: [
-      "Análisis del proceso antes de escribir código",
-      "Sistemas internos y paneles de control",
-      "Automatizaciones que ahorran horas reales",
-      "Código limpio y documentado: es tuyo",
+      "Sistemas internos y paneles",
+      "Automatizaciones que ahorran horas",
+      "Encajan en tu forma de trabajar, no al revés",
     ],
   },
   {
-    number: "04",
+    scene: "lens",
     title: "Presencia digital",
-    tag: "Contenido y SEO",
     description:
-      "Contá lo que sabés. Nosotros hacemos que llegue a quien tiene que llegar. Sitios, blogs y contenido que posicionan tu negocio.",
+      "Contá lo que sabés. Nosotros hacemos que llegue a quien tiene que llegar.",
     points: [
-      "Un sitio que refleja tu negocio real",
-      "Optimización para buscadores desde la base",
-      "Blog y contenido pensado para aparecer en Google",
-      "Analítica clara para tomar decisiones",
+      "Un sitio que muestra tu negocio real",
+      "Preparado para buscadores desde la base",
+      "Blog y contenido para aparecer en Google",
     ],
   },
 ] as const;
@@ -352,151 +385,31 @@ export const SERVICES = [
 export const TEAM = [
   {
     name: "Lucas Quaroni",
-    role: "Co-fundador · Fullstack",
     degree: "Ing. en Sistemas",
-    bio: "Entiende el problema antes de proponer cualquier solución. El que insiste en hacer bien las preguntas.",
+    bio: "Insiste en hacer bien las preguntas antes de proponer cualquier solución.",
     linkedin: "https://www.linkedin.com/in/lucasquaroni/",
     github: "https://github.com/LucasQuaroni",
   },
   {
     name: "Marcelo Benitez",
-    role: "Co-fundador · Fullstack",
     degree: "Tec. en Desarrollo de Software",
-    bio: "Traduce procesos de negocio en sistemas que la gente realmente usa, explicados siempre con claridad.",
+    bio: "Convierte procesos de negocio en sistemas que la gente realmente usa.",
     linkedin: "https://www.linkedin.com/in/benitez-marcelo/",
     github: "https://github.com/marcebenitez2",
   },
   {
     name: "Mateo Bodini",
-    role: "Co-fundador · Fullstack",
     degree: "Ing. en Sistemas",
-    bio: "Diseña sistemas que tienen que durar. No los que se ven bien en una demo y fallan en producción.",
+    bio: "Diseña sistemas para que duren, no para que se vean bien en una demo.",
     linkedin: "https://www.linkedin.com/in/mateobodini/",
     github: "https://github.com/mateoBodiniARG",
   },
 ] as const;
 
-export const STACK = [
-  "Next.js",
-  "React",
-  "TypeScript",
-  "Node.js",
-  "NestJS",
-  "PostgreSQL",
-  "MySQL",
-  "Prisma",
-  "Tailwind CSS",
-  "React Native",
-  "WhatsApp Cloud API",
-  "Vercel",
-] as const;
-
 export const NAV = [
-  { href: "#servicios", label: "Servicios" },
   { href: "#proceso", label: "Cómo trabajamos" },
-  { href: "#equipo", label: "Nosotros" },
+  { href: "#servicios", label: "Servicios" },
   { href: "#casos", label: "Casos" },
+  { href: "#equipo", label: "Nosotros" },
   { href: "#faq", label: "Preguntas" },
 ] as const;
-
-/* ─── Story: what the robot acts out, beat by beat ─────────── */
-
-type Beat = {
-  beat: string;
-  /** Anchor the menu scrolls to, when the beat opens a part of the page. */
-  id?: string;
-  bg: "ink" | "bone";
-  side: "left" | "right";
-  label: string;
-  /** Something clients tell us; shown crossed out. Empty when the beat has none. */
-  pain: string;
-  word: string;
-  body: string;
-  /** Short lines under the body, when the beat spells out what it promises. */
-  points?: string[];
-};
-
-export const STORY: Beat[] = [
-  {
-    beat: "listen",
-    id: "proceso",
-    bg: "bone",
-    side: "left",
-    label: "Cómo trabajamos",
-    pain: "Me entregaron un template con mi nombre.",
-    word: "Escuchamos.",
-    body: "Antes de cotizarte, te preguntamos. Cada proyecto arranca desde cero, por tu problema real.",
-    points: [
-      "Preguntamos antes de proponer",
-      "Nada de templates con tu logo pegado",
-      "Hablás con quien va a hacer el trabajo",
-    ],
-  },
-  {
-    beat: "draw",
-    bg: "ink",
-    side: "left",
-    label: "Cómo trabajamos",
-    pain: "Me hablaron con tecnicismos y nunca entendí nada.",
-    word: "Hablamos claro.",
-    body: "Te mostramos el plano de lo que vamos a construir, en castellano. Si algo no se entiende, es problema nuestro.",
-    points: [
-      "Sin tecnicismos innecesarios, sin humo",
-      "Ves cómo va a quedar antes de que escribamos código",
-      "Sabés qué incluye y qué no",
-    ],
-  },
-  {
-    beat: "build",
-    bg: "ink",
-    side: "left",
-    label: "Cómo trabajamos",
-    pain: "Tardaron el doble de lo prometido.",
-    word: "Fechas reales.",
-    body: "Si algo tarda dos semanas, te decimos dos semanas. Hitos claros, y vos aprobás cada etapa.",
-    points: [
-      "Fechas reales, no optimistas",
-      "Avances que podés ver y probar",
-      "Sin sorpresas al final",
-    ],
-  },
-  {
-    beat: "show",
-    id: "casos",
-    bg: "bone",
-    side: "left",
-    label: "Casos reales",
-    pain: "",
-    word: "Lo construimos.",
-    body: "Más de 50 proyectos entregados. Estos son algunos de los que hoy están funcionando.",
-  },
-  {
-    beat: "key",
-    bg: "ink",
-    side: "left",
-    label: "Cómo trabajamos",
-    pain: "Contraté a alguien y desapareció a la mitad.",
-    word: "Es tuyo.",
-    body: "Hablás con quien construye, de principio a fin. Y cuando terminamos, el proyecto queda en tus manos, no atado a nosotros.",
-    points: [
-      "Código limpio y documentado",
-      "Sin dependencias artificiales con nosotros",
-      "Lo seguís con quien quieras",
-    ],
-  },
-  {
-    beat: "team",
-    id: "equipo",
-    bg: "bone",
-    side: "left",
-    label: "Quiénes somos",
-    pain: "",
-    word: "Somos tres.",
-    body: "Lucas, Marcelo y Mateo. Los que fundamos LumarSoft somos los mismos que escribimos tu código.",
-    points: [
-      "Un equipo chico, de Rosario",
-      "Sin intermediarios ni cuentas genéricas",
-      "Cada proyecto lo llevamos nosotros",
-    ],
-  },
-];

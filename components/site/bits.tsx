@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export function Arrow({ className = "" }: { className?: string }) {
   return (
@@ -43,7 +43,7 @@ export function PolisendMark({ className = "" }: { className?: string }) {
   );
 }
 
-/** Primary call to action: a pill with an arrow that turns on hover. */
+/** Primary call to action. */
 export function CtaLink({
   href,
   children,
@@ -65,29 +65,18 @@ export function CtaLink({
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
     >
       {children}
-      <span className="btn-ico">
-        <Arrow className="size-4" />
-      </span>
+      <Arrow className="btn-arrow" />
     </a>
   );
 }
 
-/** Small numbered label that opens a section. */
-export function Eyebrow({
-  index,
-  children,
-}: {
-  index?: string;
-  children: ReactNode;
-}) {
-  return (
-    <p className="mono flex items-center gap-3" data-reveal>
-      <span
-        className="inline-block h-px w-8 bg-[var(--orange)]"
-        aria-hidden="true"
-      />
-      {index && <span className="text-[var(--orange)]">{index}</span>}
-      <span className="opacity-70">{children}</span>
-    </p>
-  );
+/** Text whose words rise one after another when its scene starts. */
+export function Rise({ children }: { children: string }) {
+  return children.split(" ").map((word, i) => (
+    <span key={i}>
+      <span className="rise">
+        <span style={{ "--i": i } as CSSProperties}>{word}</span>
+      </span>{" "}
+    </span>
+  ));
 }
