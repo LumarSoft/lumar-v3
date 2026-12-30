@@ -166,22 +166,19 @@ export function Detail({
       />
       <div className="pdialog-panel" data-lenis-prevent>
         <div className="flex items-center justify-between gap-4">
-          <p className="mono flex items-center gap-3">
-            <span className="text-[var(--orange)]">{item.number}</span>
-            <span className="text-[var(--mute)]">{item.category}</span>
-          </p>
+          <p className="text-[var(--mute)]">{item.category}</p>
           <button
             ref={close}
             type="button"
-            className="mono link"
+            className="-mr-3 cursor-pointer px-3 py-2 font-semibold"
             onClick={onClose}
           >
-            Cerrar ✕
+            Cerrar
           </button>
         </div>
 
-        <h3 className="display mt-6 text-5xl md:text-7xl">{item.client}</h3>
-        <p className="mono mt-3 text-[var(--mute)]">{item.industry}</p>
+        <h3 className="mt-4">{item.client}</h3>
+        <p className="mt-3 text-[var(--mute)]">{item.industry}</p>
 
         <div className="browser mt-8">
           <div
@@ -204,7 +201,7 @@ export function Detail({
                   loading="lazy"
                   className="block w-full"
                 />
-                <figcaption className="mono px-3 py-1.5 text-[var(--mute)] [--mono-size:9px]">
+                <figcaption className="px-3 py-1.5 text-sm text-[var(--mute)]">
                   {thumb.label}
                 </figcaption>
               </figure>
@@ -228,7 +225,7 @@ export function Detail({
               key={line}
               className="flex gap-3 border-b border-[var(--line)] py-3 text-[15px]"
             >
-              <span className="text-[var(--orange)]">↗</span>
+              <span className="mt-[0.5em] size-2 flex-none rounded-[2px] bg-[var(--orange)]" />
               {line}
             </li>
           ))}
@@ -239,12 +236,11 @@ export function Detail({
             <div className="mt-12 grid items-center gap-8 sm:grid-cols-[auto_1fr]">
               <ChatDemo />
               <div>
-                <p className="mono text-[var(--orange)]">Un ejemplo</p>
-                <p className="display mt-3 text-3xl">
+                <p className="text-3xl font-extrabold leading-[1.05] tracking-tight">
                   A las 7:40 un cliente choca. A las 7:44 la denuncia está en el
                   panel.
                 </p>
-                <p className="mono mt-4 text-[var(--mute)] [--mono-size:10px]">
+                <p className="mt-4 text-sm text-[var(--mute)]">
                   Nombres, patentes y horarios de ejemplo
                 </p>
               </div>
@@ -261,7 +257,7 @@ export function Detail({
                       key={line}
                       className="flex gap-3 border-b border-[var(--line)] py-2.5 text-sm"
                     >
-                      <span className="mt-[0.45em] size-1.5 flex-none rounded-full bg-[var(--orange)]" />
+                      <span className="mt-[0.45em] size-1.5 flex-none rounded-[2px] bg-[var(--orange)]" />
                       {line}
                     </li>
                   ))}
@@ -275,7 +271,7 @@ export function Detail({
           {item.stack.map((tech) => (
             <span
               key={tech}
-              className="mono rounded-md bg-[var(--bone)]/8 px-2 py-1 text-[var(--mute)] [--mono-size:10px]"
+              className="rounded-md bg-[var(--bone)]/8 px-2.5 py-1 text-sm text-[var(--mute)]"
             >
               {tech}
             </span>
@@ -290,9 +286,7 @@ export function Detail({
             className="btn mt-10"
           >
             Ver {hostOf(item.url)}
-            <span className="btn-ico">
-              <Arrow className="size-4" />
-            </span>
+            <Arrow className="btn-arrow" />
           </a>
         )}
       </div>
