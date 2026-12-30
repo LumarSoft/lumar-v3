@@ -1,14 +1,13 @@
 import * as THREE from "three";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { gsap } from "gsap";
+import { wideCanvas, wideFace } from "./lettering";
 
 /*
  * The photo studio every scene is shot in: a painted wall with one word on it,
  * a polished floor, softboxes and a camera. It knows nothing about the pieces.
+ *
+ * It draws straight to the canvas. Every extra effect is one more program to
+ * compile, and Safari compiles them one by one with the page frozen.
  */
 
 /** What changes from one scene to the next. */
@@ -19,8 +18,7 @@ export type Look = {
   radius: number;
   word: string;
   wordColor: string;
-  /** Height of the word on screen, from -0.5 (bottom) to 0.5 (top). */
-  wordY: number;
+  wordAt: WordAt;
   mirror: number;
   vignette: number;
   wallShade: number;
@@ -30,11 +28,15 @@ export type Look = {
   env: number;
 };
 
-const LOOK_AT = 2.05;
+/** Letter size and baseline of the word, as fractions of the screen height. */
+export type WordAt = { em: number; y: number };
+
+const LOOK_AT = 2.2;
 const FOV = 26;
 const WALL_Z = -2.6;
 const WORD_W = 2560;
 const WORD_H = 560;
+const WORD_LINE = 410;
 
 function softbox() {
   const c = document.createElement("canvas");
@@ -133,11 +135,13 @@ class Mirror {
           float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); }
           void main(){
             vec2 uv=q.xy/q.w; float a=h(gl_FragCoord.xy)*6.283; vec4 c=vec4(0.);
-            for(int i=0;i<12;i++){ float r=sqrt((float(i)+.5)/12.)*.011; a+=2.39996;
+            for(int i=0;i<8;i++){ float r=sqrt((float(i)+.5)/8.)*.011; a+=2.39996;
               c+=textureLod(t,uv+vec2(cos(a),sin(a)*1.7)*r,1.6); }
-            c/=12.;
+            c/=8.;
             float fade=smoothstep(9.,1.,length(w.xz*vec2(.7,1.)));
             gl_FragColor=vec4(c.rgb/max(c.a,.001),c.a*k*fade);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
           }`,
       }),
     );
@@ -182,20 +186,8 @@ class Mirror {
   }
 }
 
-const Finish = {
-  uniforms: {
-    tDiffuse: { value: null },
-    time: { value: 0 },
-    vig: { value: 0.5 },
-  },
-  vertexShader: `varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float time,vig; varying vec2 v;
-    float h(vec2 p){ p=fract(p*vec2(443.8,441.4)); p+=dot(p,p.yx+19.19); return fract(p.x*p.y); }
-    void main(){ vec2 d=v-.5; float r=dot(d,d); vec2 o=d*r*.0028;
-      vec3 c=vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b);
-      c*=1.-vig*smoothstep(.12,.62,r); c+=(h(v*1000.+fract(time))-.5)*.016;
-      gl_FragColor=vec4(c,1.); }`,
-};
+/** Width, height over and under the line, and line box, in letter sizes. */
+type WordShape = Record<"wide" | "up" | "down" | "lineUp" | "lineDown", number>;
 
 export type Studio = ReturnType<typeof createStudio>;
 
@@ -206,9 +198,13 @@ export function createStudio(
   const { font, small, still } = opts;
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: false,
+    antialias: true,
+    alpha: false,
+    stencil: false,
     powerPreference: "high-performance",
   });
+  // Asking for compile errors makes the browser wait for every program.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -234,13 +230,18 @@ export function createStudio(
         c: { value: new THREE.Vector2(0.62, 0.6) },
         r: { value: 0.7 },
         ar: { value: 1 },
+        vig: { value: 0.5 },
       },
       vertexShader: `varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,1.,1.); }`,
-      fragmentShader: `uniform vec3 a,b; uniform vec2 c; uniform float r,ar; varying vec2 v;
+      fragmentShader: `uniform vec3 a,b; uniform vec2 c; uniform float r,ar,vig; varying vec2 v;
         float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); }
         void main(){ vec2 d=(v-c)*vec2(max(ar,1.),1.); float g=exp(-dot(d,d)/(r*r)*2.2);
-          vec3 k=mix(a,b,g); k*=1.-.3*smoothstep(.34,.0,v.y); k+=(h(gl_FragCoord.xy)-.5)*.004;
-          gl_FragColor=vec4(k,1.); }`,
+          vec3 k=mix(a,b,g); k*=1.-.3*smoothstep(.34,.0,v.y);
+          gl_FragColor=vec4(k,1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          vec2 e=v-.5; gl_FragColor.rgb*=1.-vig*smoothstep(.12,.62,dot(e,e));
+          gl_FragColor.rgb+=(h(gl_FragCoord.xy)-.5)*.016; }`,
     }),
   );
   wall.frustumCulled = false;
@@ -250,7 +251,7 @@ export function createStudio(
   key.position.set(-4.5, 8, 7.5);
   key.target.position.set(0, 1.2, 0);
   key.castShadow = true;
-  key.shadow.mapSize.setScalar(small ? 1024 : 2048);
+  key.shadow.mapSize.setScalar(1024);
   Object.assign(key.shadow.camera, {
     left: -8,
     right: 8,
@@ -261,7 +262,7 @@ export function createStudio(
   });
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.02;
-  key.shadow.radius = 5;
+  key.shadow.radius = 3;
   const rim = new THREE.SpotLight("#ff7a22", 260, 30, 0.7, 0.8);
   rim.position.set(6, 5.5, -5);
   rim.target.position.set(0, 1.4, 0);
@@ -284,12 +285,12 @@ export function createStudio(
   floorShade.position.y = 0.003;
   floorShade.receiveShadow = true;
   floorShade.renderOrder = -4;
-  const mirror = new Mirror(small ? 512 : 1024);
+  // Phones do without the reflection: it is a second drawing of everything.
+  const mirror = small ? null : new Mirror(512);
 
   // The word painted on the wall.
-  const wordCanvas = document.createElement("canvas");
-  wordCanvas.width = WORD_W;
-  wordCanvas.height = WORD_H;
+  const wordScale = small ? 0.5 : 1;
+  const wordCanvas = wideCanvas(WORD_W * wordScale, WORD_H * wordScale);
   const wordTex = new THREE.CanvasTexture(wordCanvas);
   wordTex.colorSpace = THREE.SRGBColorSpace;
   wordTex.anisotropy = 8;
@@ -303,26 +304,43 @@ export function createStudio(
     }),
   );
   word.renderOrder = -10;
-  const painted = { text: "", color: "#fff", y: 0.12, k: 1, size: 1, span: 1 };
+  const painted = { text: "", color: "#fff", k: 1, size: 1 };
+  const spotOf: WordAt = { em: 0.2, y: 0.2 };
+  let nextAt: WordAt = spotOf;
+  const face = wideFace(400, font);
+  const known = new Map<string, WordShape>();
+  /** Measures of a word, in letter sizes. */
+  function measure(text: string) {
+    let m = known.get(text);
+    if (m) return m;
+    const g = wordCanvas.getContext("2d")!;
+    g.save();
+    g.font = face;
+    g.letterSpacing = "-14px";
+    const t = g.measureText(text);
+    g.restore();
+    m = {
+      wide: t.width / 400,
+      up: t.actualBoundingBoxAscent / 400,
+      down: Math.max(0, t.actualBoundingBoxDescent / 400),
+      lineUp: t.fontBoundingBoxAscent / 400,
+      lineDown: t.fontBoundingBoxDescent / 400,
+    };
+    known.set(text, m);
+    return m;
+  }
 
   function paintWord() {
     const g = wordCanvas.getContext("2d")!;
-    const face = (f: number) => {
-      g.font = `900 expanded ${f}px ${font}, Arial Black, sans-serif`;
-      g.letterSpacing = `${-f * 0.035}px`;
-    };
+    const { wide } = measure(painted.text);
+    const size = Math.min(440, (WORD_W - 60) / wide);
+    g.setTransform(wordScale, 0, 0, wordScale, 0, 0);
     g.clearRect(0, 0, WORD_W, WORD_H);
-    face(400);
-    const size = Math.min(
-      440,
-      (400 * (WORD_W - 60)) / g.measureText(painted.text).width,
-    );
-    face(size);
-    const span = g.measureText(painted.text).width;
+    g.font = wideFace(size, font);
+    g.letterSpacing = `${-size * 0.035}px`;
     g.fillStyle = painted.color;
-    g.fillText(painted.text, (WORD_W - span) / 2, 410);
+    g.fillText(painted.text, (WORD_W - wide * size) / 2, WORD_LINE);
     painted.size = size;
-    painted.span = span;
     wordTex.needsUpdate = true;
   }
 
@@ -336,23 +354,9 @@ export function createStudio(
     kick.target,
     wallShade,
     floorShade,
-    mirror.mesh,
     word,
   );
-
-  const composer = new EffectComposer(
-    renderer,
-    new THREE.WebGLRenderTarget(4, 4, {
-      type: THREE.HalfFloatType,
-      samples: 4,
-    }),
-  );
-  composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.3, 0.7, 1.05);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  const finish = new ShaderPass(Finish);
-  composer.addPass(finish);
+  if (mirror) scene.add(mirror.mesh);
 
   const pointer = new THREE.Vector2();
   const soft = new THREE.Vector2();
@@ -365,9 +369,11 @@ export function createStudio(
       1 - (e.clientY / window.innerHeight) * 2,
     );
     mouse.hold = 1.4;
+    S.stir();
   };
   window.addEventListener("pointermove", onMove, { passive: true });
 
+  let wanted = "";
   const S = {
     /** How far the word has scrolled away, in screens. */
     slide: 0,
@@ -382,13 +388,19 @@ export function createStudio(
     aspect: 1,
     /** Camera moves on top of its resting place. */
     move: { yaw: 0, push: 0 },
-    /** Only seen by the mirror and the shadows, or only by the camera. */
+    /** Only seen by the mirror, or only by the camera. */
     proxies: [] as THREE.Object3D[],
     actors: [] as THREE.Object3D[],
+    mirrored: !!mirror,
+    measure,
     /** Runs before each frame is drawn. */
     frame: [] as ((dt: number, t: number) => void)[],
     onresize: null as (() => void) | null,
     paused: false,
+    /** Something is going on: draw at full pace for a while. */
+    stir() {
+      calmAt = clock.t + 3;
+    },
 
     /** World size visible at a depth. */
     view(z = 0) {
@@ -404,6 +416,18 @@ export function createStudio(
         .sub(rest.position);
       const k = (z - rest.position.z) / out.z;
       return out.multiplyScalar(k).add(rest.position);
+    },
+
+    /** Screen height of a world point, from -0.5 (bottom) to 0.5 (top). */
+    heightOf(y: number, z = 0) {
+      return new THREE.Vector3(0, y, z).project(rest).y / 2;
+    },
+
+    /** Moves the word that is up, or the one about to go up. */
+    moveWord(at: WordAt, dur = 0) {
+      nextAt = at;
+      if (painted.text !== wanted) return;
+      gsap.to(spotOf, { ...at, duration: dur, overwrite: true });
     },
 
     look(o: Look, focus: [number, number], dur = 1.1) {
@@ -430,18 +454,21 @@ export function createStudio(
       paint(u.b.value, o.glow);
       to(u.c.value, { x: focus[0] + 0.5, y: focus[1] + 0.5 });
       to(u.r, { value: o.radius });
-      to(finish.uniforms.vig, { value: o.vignette });
+      to(u.vig, { value: o.vignette });
       to(floorShade.material, { opacity: o.floorShade });
       to(wallShade.material, { opacity: o.wallShade });
-      to(mirror.strength, { value: o.mirror });
+      if (mirror) to(mirror.strength, { value: o.mirror });
       to(rim, { intensity: o.rim });
       to(key, { intensity: o.key });
       to(scene, { environmentIntensity: o.env });
 
+      wanted = o.word;
+      nextAt = o.wordAt;
       const swap = () => {
         painted.text = o.word;
         painted.color = o.wordColor;
-        painted.y = o.wordY;
+        gsap.killTweensOf(spotOf);
+        Object.assign(spotOf, nextAt);
         if (o.word) paintWord();
       };
       gsap.killTweensOf([word.material, painted]);
@@ -465,37 +492,33 @@ export function createStudio(
           "<",
         );
     },
+    start,
     dispose,
   };
 
   const spot = new THREE.Vector3();
   function layoutWord() {
     if (!painted.text) return;
-    const v = S.view(WALL_Z);
-    const wide = v.w * (S.portrait ? 0.97 : 0.95);
-    const size = Math.min(
-      (wide * painted.size) / painted.span,
-      v.h * (S.portrait ? 0.3 : 0.37),
-    );
+    const k = (spotOf.em * S.view(WALL_Z).h) / painted.size;
     word.scale.set(
-      ((size * WORD_W) / painted.size) * (0.6 + painted.k * 0.4),
-      ((size * WORD_H) / painted.size) * painted.k,
+      WORD_W * k * (0.6 + painted.k * 0.4),
+      WORD_H * k * painted.k,
       1,
     );
-    S.at(0, painted.y + S.slide, WALL_Z, spot);
+    S.at(0, spotOf.y + S.slide, WALL_Z, spot);
     word.position.copy(spot);
+    word.position.y += (WORD_LINE - WORD_H / 2) * k;
   }
 
   let quality = 1;
   function resize() {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
-    const cap = small ? 1.75 : w > 1700 ? 1.25 : 1.6;
+    // A budget of pixels, whatever the size of the screen.
+    const cap = Math.max(1, Math.sqrt((small ? 0.95e6 : 2.4e6) / (w * h)));
     const dpr = Math.min(window.devicePixelRatio, cap) * quality;
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
-    composer.setPixelRatio(dpr);
-    composer.setSize(w, h);
     S.aspect = camera.aspect = rest.aspect = w / h;
     S.portrait = S.aspect < 0.85;
     wall.material.uniforms.ar.value = S.aspect;
@@ -520,17 +543,22 @@ export function createStudio(
     // The typical frame, so one hiccup does not cost sharpness for good.
     const typical = pace.seen.sort((x, y) => x - y)[36];
     pace.seen = [];
-    if (typical < 1 / 42) return;
+    if (typical < 1 / 48) return;
     quality = Math.max(0.55, quality * 0.82);
-    if (quality < 0.7) bloom.enabled = false;
     pace.wait = 1;
     resize();
   }
 
   const aim = new THREE.Vector3();
   const clock = { last: performance.now(), t: 0 };
+  let calmAt = 3;
+  let odd = false;
+  const calm = () => clock.t > calmAt;
   function step(dt: number) {
     clock.t += dt;
+    // At rest, shadow and reflection keep up every other drawing.
+    odd = !odd;
+    const fresh = odd || !calm();
     soft.lerp(pointer, 1 - Math.exp(-dt * 3.2));
     mouse.hold -= dt;
     mouse.v += ((mouse.hold > 0 ? 1 : 0) - mouse.v) * (1 - Math.exp(-dt * 4));
@@ -547,42 +575,70 @@ export function createStudio(
     camera.updateMatrixWorld();
     layoutWord();
     S.frame.forEach((f) => f(dt, clock.t));
-    finish.uniforms.time.value = clock.t % 10;
 
-    // Shadows and reflection are drawn with the light version of the pieces.
-    const only = [mirror.mesh, floorShade, wallShade, wall, ...S.actors];
-    const was = only.map((o) => o.visible);
-    only.forEach((o) => (o.visible = false));
-    S.proxies.forEach((o) => (o.visible = true));
-    renderer.shadowMap.needsUpdate = true;
-    mirror.capture(renderer, scene, camera);
-    only.forEach((o, i) => (o.visible = was[i]));
-    S.proxies.forEach((o) => (o.visible = false));
-    composer.render();
+    if (mirror && fresh) {
+      const hide = [mirror.mesh, floorShade, wallShade, wall, word];
+      const only = [...hide, ...S.actors];
+      const was = only.map((o) => o.visible);
+      only.forEach((o) => (o.visible = false));
+      S.proxies.forEach((o) => (o.visible = true));
+      mirror.capture(renderer, scene, camera);
+      only.forEach((o, i) => (o.visible = was[i]));
+      S.proxies.forEach((o) => (o.visible = false));
+    }
+    renderer.shadowMap.needsUpdate = fresh;
+    renderer.render(scene, camera);
   }
 
   let raf = 0;
   function loop(now: number) {
     raf = requestAnimationFrame(loop);
     const real = (now - clock.last) / 1000;
+    // Fast screens do not need more than 60 or so drawings a second, and a
+    // phone at rest is fine with half.
+    const rest = small && calm();
+    if (real < (rest ? 1 / 40 : 1 / 75)) return;
     clock.last = now;
     if (S.paused) return;
     step(Math.min(0.05, real));
-    if (real < 0.25) adapt(real);
+    if (real < 0.25 && !rest) adapt(real);
   }
 
+  /** Compiles everything away from the page, draws once and starts. */
+  async function start() {
+    const patience = new Promise((r) => setTimeout(r, 6000));
+    // What only the mirror sees is compiled for the mirror, not the screen.
+    const homes = S.proxies.map((o) => [o, o.parent] as const);
+    if (mirror) {
+      renderer.setRenderTarget(mirror.target);
+      homes.forEach(([o]) => {
+        o.removeFromParent();
+        renderer.compile(o, camera, scene);
+      });
+      renderer.setRenderTarget(null);
+    }
+    const compiled = renderer.compileAsync(scene, camera);
+    homes.forEach(([o, parent]) => parent?.add(o));
+    await Promise.race([compiled, patience]);
+    if (gone) return;
+    clock.last = performance.now();
+    step(0);
+    raf = requestAnimationFrame(loop);
+  }
+
+  let gone = false;
   function dispose() {
+    gone = true;
     cancelAnimationFrame(raf);
     window.removeEventListener("resize", resize);
     window.removeEventListener("pointermove", onMove);
-    mirror.dispose();
+    wordCanvas.remove();
+    mirror?.dispose();
     env.dispose();
     wordTex.dispose();
-    composer.dispose();
     renderer.dispose();
   }
 
   resize();
-  raf = requestAnimationFrame(loop);
   return S;
 }

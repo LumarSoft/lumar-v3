@@ -19,19 +19,15 @@ import {
 
 /** A figure, seconds to build it, how much pieces overtake each other, how far they fly. */
 type Step = [ShapeName, number, number, number];
-/** Center x, center y, width and height, as fractions of the screen. */
-type Box = [number, number, number, number];
-
 type Scene = {
   word: string;
-  /** For light words over dark or orange walls. */
-  wordColor?: string;
-  wordY?: number;
+  /** On wide screens the text takes the whole height, so there is no word. */
+  hush?: boolean;
   steps: Step[];
-  box: Box;
-  tall: Box;
-  /** Height of the word on tall screens, just over the figure. */
-  wordTall: number;
+  /** Center and width of the figure next to its text, in screen widths. */
+  wide: [number, number];
+  /** Width of the figure on tall screens, over its text. */
+  tall: number;
   /** Resting turn, and how far it sways. */
   turn: [number, number, number];
   sway: number;
@@ -42,12 +38,24 @@ type Scene = {
   look?: Partial<Look>;
 };
 
-const TONES: Record<Tone, Omit<Look, "word" | "wordY">> = {
+/** Where the page leaves room on screen, in pixels from the top. */
+export type Room = {
+  top: number;
+  bottom: number;
+  /** Where the text of the scene starts. */
+  text: number;
+  /** Short and wide: text on the left, figure on the right, no word. */
+  side: boolean;
+  /** The page already holds a place for the word: its size and baseline. */
+  word?: { em: number; line: number };
+};
+
+const TONES: Record<Tone, Omit<Look, "word" | "wordAt">> = {
   ink: {
     bg: "#0b0b0c",
     glow: "#6b2a07",
     radius: 0.62,
-    wordColor: "#2b1d14",
+    wordColor: "#f4f1ea",
     mirror: 0.5,
     vignette: 0.5,
     wallShade: 0.4,
@@ -60,11 +68,11 @@ const TONES: Record<Tone, Omit<Look, "word" | "wordY">> = {
     bg: "#e9e4d9",
     glow: "#fbf8f1",
     radius: 0.9,
-    wordColor: "#d5ccba",
+    wordColor: "#bfb299",
     mirror: 0.25,
     vignette: 0.2,
-    wallShade: 0.18,
-    floorShade: 0.35,
+    wallShade: 0.12,
+    floorShade: 0.18,
     rim: 60,
     key: 2.6,
     env: 0.85,
@@ -87,21 +95,17 @@ const TONES: Record<Tone, Omit<Look, "word" | "wordY">> = {
 export const SCENES: Record<SceneId, Scene> = {
   hero: {
     word: "construimos",
-    wordColor: "#f4f1ea",
-    wordY: 0.13,
     steps: [["dot", 2.2, 0.7, 1]],
-    box: [0.19, -0.11, 0.46, 0.56],
-    tall: [0, 0.045, 0.68, 0.285],
-    wordTall: 0.235,
+    wide: [0.19, 0.46],
+    tall: 0.68,
     turn: [0, 0, 0],
     sway: 0,
   },
   listen: {
     word: "escuchamos",
     steps: [["bubble", 1.9, 0.7, 1]],
-    box: [-0.2, -0.06, 0.42, 0.6],
-    tall: [0, 0.14, 0.84, 0.36],
-    wordTall: 0.315,
+    wide: [-0.2, 0.42],
+    tall: 0.84,
     turn: [0.04, 0.34, 0],
     sway: 0.14,
   },
@@ -111,9 +115,8 @@ export const SCENES: Record<SceneId, Scene> = {
       ["plan", 1.7, 0.7, 0.9],
       ["screen", 1.9, 2.2, 0.12],
     ],
-    box: [0.2, -0.04, 0.5, 0.66],
-    tall: [0, 0.13, 0.9, 0.4],
-    wordTall: 0.285,
+    wide: [0.2, 0.5],
+    tall: 0.9,
     turn: [-0.14, -0.3, 0],
     sway: 0.08,
     front: true,
@@ -124,20 +127,17 @@ export const SCENES: Record<SceneId, Scene> = {
       ["month", 1.7, 0.7, 0.9],
       ["monthDone", 2.8, 5, 0.06],
     ],
-    box: [-0.21, -0.04, 0.42, 0.66],
-    tall: [0, 0.13, 0.84, 0.4],
-    wordTall: 0.31,
+    wide: [-0.21, 0.42],
+    tall: 0.84,
     turn: [-0.04, 0.26, 0],
     sway: 0.08,
     front: true,
   },
   shop: {
     word: "vendé",
-    wordY: 0.24,
     steps: [["shop", 2, 0.9, 1]],
-    box: [0.2, 0, 0.44, 0.62],
-    tall: [0, 0, 0.82, 0.34],
-    wordTall: 0.185,
+    wide: [0.2, 0.44],
+    tall: 0.82,
     turn: [0, -0.46, 0],
     sway: 0.12,
     stands: true,
@@ -145,42 +145,34 @@ export const SCENES: Record<SceneId, Scene> = {
   },
   phone: {
     word: "consultas",
-    wordY: 0.27,
     steps: [["phone", 1.8, 0.8, 1]],
-    box: [0.2, -0.04, 0.4, 0.74],
-    tall: [0, 0.125, 0.8, 0.42],
-    wordTall: 0.36,
+    wide: [0.2, 0.4],
+    tall: 0.8,
     turn: [0.02, -0.36, 0.05],
     sway: 0.12,
     front: true,
   },
   gears: {
     word: "a medida",
-    wordY: 0.26,
     steps: [["gears", 1.9, 0.8, 1]],
-    box: [0.2, -0.05, 0.44, 0.68],
-    tall: [0, 0.12, 0.86, 0.4],
-    wordTall: 0.325,
+    wide: [0.2, 0.44],
+    tall: 0.86,
     turn: [-0.12, -0.4, 0],
     sway: 0.12,
   },
   lens: {
     word: "aparecé",
-    wordY: 0.26,
     steps: [["lens", 1.8, 0.8, 1]],
-    box: [0.2, -0.04, 0.42, 0.68],
-    tall: [0, 0.12, 0.8, 0.38],
-    wordTall: 0.34,
+    wide: [0.2, 0.42],
+    tall: 0.8,
     turn: [-0.08, -0.32, 0],
     sway: 0.16,
   },
   cases: {
     word: "funcionando",
-    wordY: 0.3,
     steps: [],
-    box: [0.172, -0.025, 0.585, 0.73],
-    tall: [0, 0.17, 0.92, 0.4],
-    wordTall: 0.325,
+    wide: [0.172, 0.585],
+    tall: 0.92,
     turn: [0, -0.1, 0],
     sway: 0,
     front: true,
@@ -188,21 +180,17 @@ export const SCENES: Record<SceneId, Scene> = {
   },
   key: {
     word: "es tuyo",
-    wordY: 0.28,
     steps: [["key", 2, 0.9, 1.1]],
-    box: [0.175, -0.04, 0.54, 0.58],
-    tall: [0, 0.13, 0.94, 0.4],
-    wordTall: 0.26,
+    wide: [0.175, 0.54],
+    tall: 0.94,
     turn: [0.24, -0.3, 0.3],
     sway: 0.5,
   },
   team: {
     word: "somos tres",
-    wordY: 0.3,
     steps: [],
-    box: [-0.2, -0.03, 0.5, 0.7],
-    tall: [0, 0.17, 0.92, 0.4],
-    wordTall: 0.325,
+    wide: [-0.2, 0.5],
+    tall: 0.92,
     turn: [0, 0.12, 0],
     sway: 0,
     front: true,
@@ -210,49 +198,41 @@ export const SCENES: Record<SceneId, Scene> = {
   voices: {
     word: "lo dicen ellos",
     steps: [["quotes", 1.8, 0.7, 1]],
-    box: [-0.28, 0, 0.3, 0.44],
-    tall: [0, 0.21, 0.5, 0.2],
-    wordTall: 0.345,
+    wide: [-0.28, 0.3],
+    tall: 0.5,
     turn: [0.05, 0.42, 0],
     sway: 0.2,
   },
   faq: {
     word: "preguntá",
+    hush: true,
     steps: [["question", 1.8, 0.8, 1]],
-    box: [-0.27, -0.03, 0.34, 0.66],
-    tall: [0, 0.21, 0.5, 0.26],
-    wordTall: 0.365,
+    wide: [-0.27, 0.34],
+    tall: 0.5,
     turn: [0, 0.4, 0],
     sway: 0.3,
   },
   contact: {
     word: "contanos",
-    wordColor: "#f4f1ea",
-    wordY: 0.285,
     steps: [["dot", 2, 0.7, 1]],
-    box: [-0.24, -0.13, 0.36, 0.52],
-    tall: [0, 0.18, 0.6, 0.25],
-    wordTall: 0.36,
+    wide: [-0.24, 0.36],
+    tall: 0.6,
     turn: [0, 0, 0],
     sway: 0,
   },
   sent: {
     word: "contanos",
-    wordColor: "#f4f1ea",
-    wordY: 0.285,
     steps: [["check", 1.6, 0.8, 1]],
-    box: [-0.25, -0.06, 0.36, 0.5],
-    tall: [0, 0.18, 0.6, 0.25],
-    wordTall: 0.36,
+    wide: [-0.25, 0.36],
+    tall: 0.6,
     turn: [0, 0.4, 0],
     sway: 0.3,
   },
   footer: {
     word: "",
     steps: [["wordmark", 2, 1, 1]],
-    box: [0, 0.06, 0.93, 0.44],
-    tall: [0, 0.13, 0.9, 0.34],
-    wordTall: 0,
+    wide: [0, 0.93],
+    tall: 0.9,
     turn: [0, 0, 0],
     sway: 0.05,
     front: true,
@@ -306,11 +286,11 @@ function patch<T extends THREE.Material>(
       .replace("#include <common>", `#include <common>\n${GLSL}`)
       .replace(
         "#include <beginnormal_vertex>",
-        "vec3 objectNormal = qrot(pieceQ(prog()), normal);",
+        "float pt=prog(); vec4 pq=pieceQ(pt); vec3 objectNormal = qrot(pq, normal);",
       )
       .replace(
         "#include <begin_vertex>",
-        "float pt=prog(); vPC=mix(c0,c1,smoothstep(.2,.8,pt)); vRd=rd.y; vec3 transformed = pieceP(pt)+qrot(pieceQ(pt), body(mix(s0,s1,pt)));",
+        `${depth ? "float pt=prog(); vec4 pq=pieceQ(pt);" : ""} vPC=mix(c0,c1,smoothstep(.2,.8,pt)); vRd=rd.y; vec3 transformed = pieceP(pt)+qrot(pq, body(mix(s0,s1,pt)));`,
       );
     if (depth) return;
     s.fragmentShader = s.fragmentShader
@@ -484,6 +464,10 @@ export function createStage(
     team: Picture;
     /** Return true when the tap was handled and the pieces should not react. */
     onTap: (scene: SceneId) => boolean;
+    /** What the page leaves free around the text of a scene. */
+    room: (scene: SceneId) => Room;
+    /** The browser took the 3D context away. */
+    onLost: () => void;
   },
 ) {
   const { font, still } = opts;
@@ -516,33 +500,33 @@ export function createStage(
   const fine = new THREE.Mesh(
     wire(pieceGeometry(true)),
     patch(
-      new THREE.MeshPhysicalMaterial({
-        roughness: 0.42,
-        metalness: 0.06,
-        clearcoat: 0.55,
-        clearcoatRoughness: 0.22,
-      }),
+      new THREE.MeshStandardMaterial({ roughness: 0.36, metalness: 0.06 }),
       U,
       0.15,
     ),
   );
-  fine.receiveShadow = true;
-  // Same pieces without rounded edges, for the shadows and the reflection.
+  fine.customDepthMaterial = patch(
+    new THREE.MeshDepthMaterial(),
+    U,
+    0.15,
+    true,
+  );
+  fine.castShadow = fine.receiveShadow = true;
+  // Same pieces without rounded edges, for the blurred reflection.
   const plain = new THREE.Mesh(
     wire(pieceGeometry(false)),
-    patch(new THREE.MeshStandardMaterial({ roughness: 0.5 }), U, 0),
+    patch(new THREE.MeshLambertMaterial(), U, 0),
   );
-  plain.customDepthMaterial = patch(new THREE.MeshDepthMaterial(), U, 0, true);
-  plain.castShadow = true;
   plain.visible = false;
   fine.frustumCulled = plain.frustumCulled = false;
   const group = new THREE.Group();
-  group.add(fine, plain);
+  group.add(fine);
+  if (S.mirrored) group.add(plain);
   const lift = new THREE.Group();
   lift.add(group);
   S.scene.add(lift);
   S.actors.push(fine);
-  S.proxies.push(plain);
+  if (S.mirrored) S.proxies.push(plain);
 
   /* Once the pieces settle, each one resolves into the real picture. */
   const grid = {
@@ -563,7 +547,9 @@ export function createStage(
       fragmentShader: `uniform sampler2D map; uniform float r; uniform vec2 n; varying vec2 v;
         float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); }
         void main(){ vec2 c=floor(v*n); float k=h(c)*.35+(c.x/n.x*.7+(1.-c.y/n.y)*.3)*.65;
-          float a=smoothstep(k,k+.06,r*1.08); if(a<.01) discard; gl_FragColor=vec4(texture2D(map,v).rgb,a); }`,
+          float a=smoothstep(k,k+.06,r*1.08); if(a<.01) discard; gl_FragColor=vec4(texture2D(map,v).rgb,a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment> }`,
     }),
   );
   crisp.position.z = 0.16;
@@ -599,6 +585,7 @@ export function createStage(
   let turnId = 0;
   let queue: gsap.core.Tween[] = [];
   let alive = true;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
 
   /** Freeze whatever is on screen as the start, and set where to go next. */
   function morph(T: Shape, dur: number, spread: number, swirl: number) {
@@ -685,18 +672,128 @@ export function createStage(
   const home = new THREE.Vector3();
   /** A figure attached to a section that scrolls, and how firmly. */
   const drift = { px: 0, on: false, k: 0 };
+  const spins = (id: SceneId) => SCENES[id].steps[0]?.[0] === "dot";
+
+  /** How far a figure gets from its center once turned, at scale 1. */
+  const reaches = new Map<string, [number, number, number, number]>();
+  function reach(id: SceneId) {
+    const name = `${id}|${S.portrait}`;
+    const seen = reaches.get(name);
+    if (seen) return seen;
+    const it = SCENES[id];
+    const out: [number, number, number, number] = [9, -9, 9, -9];
+    const away = S.camera.position.z || 12;
+    const [p, a, q] = [
+      new THREE.Vector3(),
+      new THREE.Vector3(),
+      new THREE.Quaternion(),
+    ];
+    const turns = (spins(id) ? [0] : [-1, 0, 1]).map((i) => {
+      const [rx, ry, rz] = it.turn;
+      const y = (S.portrait ? ry * 0.55 : ry) + i * (it.sway + 0.06);
+      return new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, y, rz));
+    });
+    const add = (rx: number, ry: number) => {
+      const k = away / (away - p.z);
+      out[0] = Math.min(out[0], (p.x - rx) * k);
+      out[1] = Math.max(out[1], (p.x + rx) * k);
+      out[2] = Math.min(out[2], (p.y - ry) * k);
+      out[3] = Math.max(out[3], (p.y + ry) * k);
+    };
+    const last = it.steps[it.steps.length - 1]?.[0];
+    const T = last && shape(last);
+    for (const turn of turns) {
+      if (!T) {
+        // A picture: its corners are enough.
+        const [w, h] = [PICTURE_W / 2, PICTURE_W / PICTURE_RATIO / 2];
+        for (const x of [-w, w])
+          for (const y of [-h, h]) {
+            p.set(x, y, 0.16).applyQuaternion(turn);
+            add(0, 0);
+          }
+        continue;
+      }
+      for (let i = 0; i < T.solid; i += 3) {
+        p.fromArray(T.p, i * 3).applyQuaternion(turn);
+        q.fromArray(T.q, i * 4).premultiply(turn);
+        let [rx, ry] = [0, 0];
+        for (let j = 0; j < 3; j++) {
+          a.set(0, 0, 0)
+            .setComponent(j, T.s[i * 3 + j] / 2)
+            .applyQuaternion(q);
+          rx += Math.abs(a.x);
+          ry += Math.abs(a.y);
+        }
+        add(rx, ry);
+      }
+    }
+    // The dot breathes.
+    if (spins(id)) out.forEach((v, i) => (out[i] = v + (i % 2 ? 0.1 : -0.1)));
+    reaches.set(name, out);
+    return out;
+  }
+
+  /** Shares the free room of the screen: the word first, the figure under it. */
+  function arrange(id: SceneId) {
+    const it = SCENES[id];
+    const tall = S.portrait;
+    const room = opts.room(id);
+    const W = canvas.clientWidth || window.innerWidth;
+    const H = canvas.clientHeight || window.innerHeight;
+    const v = S.view(0.3);
+    const unit = H / v.h;
+    const gap = H * 0.022;
+    const mute = tall ? false : it.hush || (room.side && !room.word);
+    let word = mute ? "" : it.word;
+    const m = S.measure(word || "o");
+    let em = 0;
+    let line = room.top;
+    let top = room.top;
+    if (word) {
+      const high = m.up + m.down;
+      em =
+        room.word?.em ??
+        Math.min(
+          (W * 0.95) / m.wide,
+          (H * (tall ? 0.15 : 0.2)) / high,
+          tall ? Infinity : (room.text - room.top - gap) / high,
+        );
+      line = room.word?.line ?? room.top + m.up * em;
+      if (em > H * 0.05) top = line + m.down * em + gap;
+      else word = "";
+    }
+    const [middle, share] = room.side && !room.word ? [0.255, 0.43] : it.wide;
+    const floor = (0.5 - S.heightOf(it.stands ? 0 : 0.12, 0.3)) * H;
+    const bottom = Math.min(room.bottom, floor);
+    const [left, right, low, high] = reach(id);
+    const k = Math.min(
+      (W * (tall ? it.tall : share)) / ((right - left) * unit),
+      Math.max(H * 0.12, bottom - top) / ((high - low) * unit),
+    );
+    const spare = Math.max(0, bottom - top - (high - low) * k * unit);
+    const under = it.stands ? 0 : spare / 2;
+    // On tall screens the word stays close to its figure.
+    if (tall && word && !room.word) line += spare - under;
+    const cx = tall ? 0 : middle;
+    const foot = 0.5 - (bottom - under) / H;
+    S.at(cx, foot, 0.3, home);
+    return {
+      k,
+      x: home.x - ((left + right) / 2) * k,
+      y: home.y - low * k,
+      focus: [cx, foot + ((high - low) * k) / 2 / v.h] as [number, number],
+      word: { em: em / H, y: 0.5 - line / H },
+      text: word,
+    };
+  }
+
   function place(dur: number) {
     if (!scene) return;
-    const it = SCENES[scene];
-    const [cx, cy, w, h] = S.portrait ? it.tall : it.box;
-    const v = S.view(0.3);
-    const k = Math.min((w * v.w) / current.w, (h * v.h) / current.h);
-    S.at(cx, cy, 0.3, home);
-    const low = (current.h * k) / 2 + (it.stands ? 0 : 0.12);
-    home.y = it.stands ? low : Math.max(home.y, low);
+    const { k, x, y, word } = arrange(scene);
     const vars = { duration: dur, ease: "power3.inOut", overwrite: true };
-    gsap.to(group.position, { x: home.x, y: home.y, z: home.z, ...vars });
+    gsap.to(group.position, { x, y, z: 0.3, ...vars });
     gsap.to(group.scale, { x: k, y: k, z: k, ...vars });
+    S.moveWord(word, dur);
   }
   S.onresize = () => place(0);
 
@@ -749,25 +846,26 @@ export function createStage(
 
   function enter(id: SceneId, first: boolean) {
     const it = SCENES[id];
-    const focus = S.portrait ? it.tall : it.box;
+    const { focus, word, text } = arrange(id);
     scene = id;
+    S.stir();
     clearQueue();
     S.look(
       {
         ...TONES[TONE[id]],
         ...it.look,
-        word: it.word,
-        wordColor: it.wordColor ?? TONES[TONE[id]].wordColor,
+        word: text,
+        wordColor: TONES[TONE[id]].wordColor,
         radius:
           (it.look?.radius ?? TONES[TONE[id]].radius) * (S.portrait ? 0.72 : 1),
         // On tall screens the floor is right behind the text.
         mirror: TONES[TONE[id]].mirror * (S.portrait ? 0.3 : 1),
-        wordY: S.portrait ? it.wordTall : (it.wordY ?? 0.17),
+        wordAt: word,
       },
-      [focus[0], focus[1]],
+      focus,
       first || still ? 0.01 : 0.95,
     );
-    const round = it.steps[0]?.[0] === "dot";
+    const round = spins(id);
     gsap.to(U.uWave, {
       value: round && !still ? 0.4 : 0,
       duration: 1.2,
@@ -789,6 +887,9 @@ export function createStage(
         wait += dur + 0.15;
       });
     }
+    // The text over a tall screen may take a moment to open.
+    if (S.portrait) later(0.6, () => place(still ? 0 : 0.9));
+    prepare(id);
     if (!still && !first) {
       // The camera leans in while the pieces travel.
       gsap
@@ -847,6 +948,7 @@ export function createStage(
   };
   function hit(x?: number, y?: number) {
     if (still) return;
+    S.stir();
     const p =
       x === undefined || y === undefined
         ? spot.set((rnd() - 0.5) * 1.2, (rnd() - 0.5) * 1.2, 0.6)
@@ -869,6 +971,7 @@ export function createStage(
   };
   const onDrag = (e: PointerEvent) => {
     if (!held.on) return;
+    S.stir();
     const dx = e.clientX - held.x;
     const dy = e.clientY - held.y;
     held.x = e.clientX;
@@ -915,7 +1018,7 @@ export function createStage(
     }
     const spun = it.front ? Math.tanh(held.yaw) * 0.55 : held.yaw;
 
-    const spin = scene === "hero" || scene === "contact";
+    const spin = spins(scene);
     const [rx, ry, rz] = it.turn;
     const sway = still ? 0 : Math.sin(t * 0.55) * it.sway;
     const flat = it.steps.length ? 1 : 0.6;
@@ -951,38 +1054,54 @@ export function createStage(
     "requestIdleCallback" in window
       ? window.requestIdleCallback(() => cb(), { timeout: 1500 })
       : setTimeout(cb, 120);
-  const jobs = [
-    ...Object.values(SCENES).flatMap((s) =>
-      s.steps.map(
-        ([name]) =>
-          () =>
-            void shape(name),
-      ),
-    ),
-    ...[...opts.cases, opts.team].map(
-      (p) => () => void picture(p).catch(() => {}),
-    ),
-  ];
+  const order = Object.keys(SCENES) as SceneId[];
+  const jobs: (() => void)[] = [];
   const warm = () => {
     if (!alive) return;
     jobs.shift()?.();
     if (jobs.length) idle(warm);
   };
-  setTimeout(() => idle(warm), 1200);
+  /** Only what is around the corner: a visit rarely sees everything. */
+  function prepare(id: SceneId) {
+    const at = order.indexOf(id);
+    const load = (p: Picture) =>
+      jobs.push(() => void picture(p).catch(() => {}));
+    jobs.length = 0;
+    for (const next of order.slice(at + 1, at + 3)) {
+      SCENES[next].steps.forEach(([name]) => jobs.push(() => void shape(name)));
+      jobs.push(() => void reach(next));
+      if (next === "cases") load(opts.cases[0]);
+      if (next === "team") load(opts.team);
+    }
+    if (id === "cases") opts.cases.forEach(load);
+    // Once the pieces have landed.
+    clearTimeout(waiting);
+    waiting = setTimeout(() => idle(warm), 2000);
+  }
+
+  const onLost = (e: Event) => {
+    e.preventDefault();
+    if (alive) opts.onLost();
+  };
+  canvas.addEventListener("webglcontextlost", onLost);
 
   return {
+    /** Settles once everything is compiled and the set is on screen. */
+    ready: S.start(),
     go,
     hit,
     /** Which case the pieces are showing. */
     setCase(i: number) {
       if (i === caseIndex) return;
       caseIndex = i;
+      S.stir();
       if (scene !== "cases") return;
       clearQueue();
       showPicture(opts.cases[i], 1.5, 0.9, 0.4);
     },
     /** Keeps the figure attached to a section that scrolls, in pixels. */
     attach(px: number | null) {
+      if (px !== null && px !== drift.px) S.stir();
       drift.on = px !== null;
       if (px !== null) drift.px = px;
     },
@@ -991,6 +1110,8 @@ export function createStage(
     },
     destroy() {
       alive = false;
+      clearTimeout(waiting);
+      canvas.removeEventListener("webglcontextlost", onLost);
       clearQueue();
       gsap.killTweensOf([
         U.uT,
