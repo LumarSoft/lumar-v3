@@ -887,6 +887,11 @@ body:has(.lm) .noise-overlay {
   pointer-events: none;
 }
 
+/* Every scene lies over the others: the ones that wait let touches through. */
+.lm[data-live] .scene:not([data-on]) .panel * {
+  pointer-events: none;
+}
+
 /* Hero: the sentence starts over the big word and ends in it. */
 .lm[data-live] .hero .panel {
   align-items: stretch;
