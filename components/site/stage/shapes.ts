@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { wideCanvas, wideFace } from "./lettering";
 
 /*
  * Every figure the pieces can build. A figure is a list of pieces: where each
@@ -29,6 +30,8 @@ export type Shape = {
   d: Float32Array;
   w: number;
   h: number;
+  /** How many pieces make the figure; the rest hide or float around it. */
+  solid: number;
 };
 
 const rgb = (hex: string): V3 => {
@@ -81,8 +84,9 @@ function pack(
     d: new Float32Array(n),
     w,
     h,
+    solid: Math.min(list.length, n),
   };
-  const m = Math.min(list.length, n);
+  const m = T.solid;
   for (let i = 0; i < n; i++) {
     const spare = i >= m;
     const it = list[spare ? i % m : i];
@@ -266,7 +270,7 @@ type Paint = (
   x: number,
   y: number,
   edge: number,
-) => { c: V3; up?: number; f?: V4; d?: number };
+) => { c: V3; up?: number; f?: V4; d?: number; behind?: V3 };
 
 /** Turns anything drawn on a canvas into a rounded, solid figure. */
 function silhouette(
@@ -280,20 +284,19 @@ function silhouette(
 ) {
   const cw = 1400;
   const ch = Math.round((cw * h) / w);
-  const cv = document.createElement("canvas");
-  cv.width = cw;
-  cv.height = ch;
+  const cv = wideCanvas(cw, ch);
   const g = cv.getContext("2d", { willReadFrequently: true })!;
   g.fillStyle = "#fff";
   draw(g, cw, ch);
   const px = g.getImageData(0, 0, cw, ch).data;
+  cv.remove();
   let on = 0;
   let all = 0;
   for (let i = 3; i < px.length; i += 4 * 7) {
     all++;
     if (px[i] > 127) on++;
   }
-  const cell = Math.sqrt(((on / all) * w * h) / ((n - loose) * 0.95));
+  const cell = Math.sqrt(((on / all) * w * h) / ((n - loose) * 0.9));
   const cols = Math.floor(w / cell);
   const rows = Math.floor(h / cell);
   const grid = new Float32Array(cols * rows);
@@ -339,6 +342,13 @@ function silhouette(
         f: it.f,
         d: it.d ?? (px2 / w + 0.5) * 0.65 + rnd() * 0.35,
       });
+      // What a moving piece leaves uncovered.
+      if (it.behind)
+        list.push({
+          p: [px2, py, 0],
+          s: [cell * 0.94, cell * 0.94, thick * 0.9],
+          c: it.behind,
+        });
     }
   return pack(n, list, w, h, { loose, crumb: Math.min(1, h * 0.55) });
 }
@@ -351,14 +361,16 @@ function lettering(
   paint: Paint,
   loose = 60,
 ) {
-  const g = document.createElement("canvas").getContext("2d")!;
-  const face = `900 expanded 400px ${font}, Arial Black, sans-serif`;
+  const ruler = wideCanvas();
+  const g = ruler.getContext("2d")!;
+  const face = wideFace(400, font);
   g.font = face;
   g.letterSpacing = "-14px";
   const lines = text.split("\n").map((line) => {
     const m = g.measureText(line);
     return { line, m, left: m.actualBoundingBoxLeft };
   });
+  ruler.remove();
   const lead = 330;
   const pw = Math.max(
     ...lines.map(({ m, left }) => m.actualBoundingBoxRight + left),
@@ -620,6 +632,7 @@ export function buildShape(
             if (r < 0.27)
               return {
                 c: orange,
+                behind: bone,
                 up: 0.16 + 0.1 * Math.sqrt(1 - (r / 0.27) ** 2),
                 f: [-i * 0.75, 0.13, 0, 0.16],
               };
@@ -1054,14 +1067,16 @@ export function buildShape(
         LOOSE,
       );
     case "wordmark": {
-      const g = document.createElement("canvas").getContext("2d")!;
-      g.font = `900 expanded 400px ${font}, Arial Black, sans-serif`;
+      const ruler = wideCanvas();
+      const g = ruler.getContext("2d")!;
+      g.font = wideFace(400, font);
       g.letterSpacing = "-14px";
       const wide = (text: string) => g.measureText(text).width;
       // Two lines where the screen is tall. The dot is the orange one.
       const cut = tall
         ? wide("Soft") / wide("Lumar")
         : wide("LumarSoft") / wide("LumarSoft.");
+      ruler.remove();
       return lettering(
         n,
         font,

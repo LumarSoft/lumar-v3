@@ -1,59 +1,23 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  type ReactNode,
-} from "react";
-import Lenis from "lenis";
-import { gsap } from "gsap";
-
 export const MOTION_OK = "(prefers-reduced-motion: no-preference)";
-/** Narrow or short screens: the longer sections scroll as a normal page. */
+/** Narrow or short screens: the longer sections scroll inside their panel. */
 export const COMPACT = "(max-width: 899px), (max-height: 640px)";
+/** The compact ones that are wider than tall, as a phone on its side. */
+export const SIDEWAYS =
+  "(max-width: 899px) and (min-aspect-ratio: 85/100), (max-height: 640px) and (min-aspect-ratio: 85/100)";
 
-type ScrollTo = (target: string | number) => void;
-const ScrollContext = createContext<ScrollTo>(() => {});
-
-/** Scrolls to a section, smoothly when motion is allowed. */
-export const useScrollTo = () => useContext(ScrollContext);
-
-/** Smooth scrolling for the landing, on the same clock as the scene. */
-export function SiteMotion({ children }: { children: ReactNode }) {
-  const lenisRef = useRef<Lenis | null>(null);
-
-  useEffect(() => {
-    if (!window.matchMedia(MOTION_OK).matches) return;
-    const lenis = new Lenis({
-      lerp: 0.14,
-      wheelMultiplier: 1.1,
-      autoRaf: false,
-    });
-    lenisRef.current = lenis;
-    const tick = (time: number) => lenis.raf(time * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
-    return () => {
-      gsap.ticker.remove(tick);
-      lenis.destroy();
-      lenisRef.current = null;
-    };
-  }, []);
-
-  const scrollTo: ScrollTo = (target) => {
-    const lenis = lenisRef.current;
-    if (lenis) {
-      // Far sections are a jump, not a tour of everything in between.
-      lenis.scrollTo(target, { duration: 1.1, force: true });
-      return;
-    }
-    if (typeof target === "number") window.scrollTo({ top: target });
-    else document.querySelector(target)?.scrollIntoView();
-  };
-
-  return (
-    <ScrollContext.Provider value={scrollTo}>{children}</ScrollContext.Provider>
-  );
+/**
+ * Goes to a section. On the set there is nothing to travel through: the scene
+ * changes where it stands. Without 3D the page scrolls as any other.
+ */
+export function scrollTo(target: string) {
+  const el = document.querySelector<HTMLElement>(target);
+  if (!el) return;
+  const live = !!el.closest(".lm[data-live]");
+  const smooth = !live && window.matchMedia(MOTION_OK).matches;
+  window.scrollTo({
+    top: el.offsetTop + (live ? 2 : 0),
+    behavior: smooth ? "smooth" : "instant",
+  });
 }

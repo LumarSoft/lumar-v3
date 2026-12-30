@@ -20,15 +20,49 @@ import {
 import { whatsappUrl } from "@/lib/site";
 import { Arrow, CtaLink, Rise } from "./bits";
 import { Detail } from "./portfolio";
-import { COMPACT, MOTION_OK, useScrollTo } from "./motion";
+import { createDeck } from "./deck";
+import { COMPACT, MOTION_OK, SIDEWAYS } from "./motion";
 import { Contact, Faq, Footer, Voices } from "./sections";
-import type { Stage } from "./stage";
+import type { Room, Stage } from "./stage";
 import { Scene } from "./scene";
 import { TONE, type SceneId } from "./stage/scenes";
 import { trackEvent } from "./tracking";
 
 const hostOf = (item: CaseStudy) =>
   item.url?.replace(/^https?:\/\//, "") ?? item.category;
+
+/** What a scene leaves free for the pieces, measured on the page itself. */
+function roomOf(root: HTMLElement, id: SceneId): Room {
+  const name = id === "sent" ? "contact" : id;
+  const step = SERVICES.findIndex((it) => it.scene === id);
+  const el = root.querySelector<HTMLElement>(
+    `[data-scene="${step < 0 ? name : SERVICES[0].scene}"]`,
+  );
+  const copy = el?.querySelector<HTMLElement>(".copy");
+  const nav = root.querySelector<HTMLElement>(".nav");
+  const H = window.innerHeight;
+  const text = copy?.offsetTop ?? H;
+  const top = (nav?.offsetHeight ?? 60) + 6;
+  const side = window.matchMedia(SIDEWAYS).matches && id !== "footer";
+  const over = !side && (window.matchMedia(COMPACT).matches || id === "footer");
+  const room = { top, text, side, bottom: over ? text - 14 : H * 0.955 };
+  const big = id === "hero" && el?.querySelector<HTMLElement>(".big");
+  if (!big) return room;
+  // The first word is already on the page while the set loads: land on it.
+  const css = getComputedStyle(big);
+  const em = parseFloat(css.fontSize);
+  const g = document.createElement("canvas").getContext("2d")!;
+  g.font = `900 expanded ${em}px ${css.fontFamily}`;
+  const m = g.measureText("o");
+  const { top: y, height } = big.getBoundingClientRect();
+  const [up, down] = [m.fontBoundingBoxAscent, m.fontBoundingBoxDescent];
+  const foot = root.querySelector<HTMLElement>(".hero .foot")!;
+  return {
+    ...room,
+    bottom: over ? foot.getBoundingClientRect().top - 14 : room.bottom,
+    word: { em, line: y + (height - up - down) / 2 + up },
+  };
+}
 
 export function Experience() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -40,8 +74,11 @@ export function Experience() {
   const [auto, setAuto] = useState(true);
   const [open, setOpen] = useState<CaseStudy | null>(null);
   const [sent, setSent] = useState(false);
+  /** Which canvas is on: a lost one is thrown away for a new one. */
+  const [take, setTake] = useState(0);
+  /** No 3D here: the page reads as plain sections. */
+  const [plain, setPlain] = useState(false);
   const now = useRef({ shot, sent });
-  const scrollTo = useScrollTo();
 
   const openCase = useCallback((item: CaseStudy) => {
     trackEvent("caso", item.id);
@@ -64,10 +101,34 @@ export function Experience() {
       ...root.querySelectorAll<HTMLElement>("section[data-scene]"),
     ];
     const compact = window.matchMedia(COMPACT);
+    const sideways = window.matchMedia(SIDEWAYS);
     let on: HTMLElement | null = null;
     let id: SceneId | null = null;
+    let want: SceneId = "hero";
+
+    const stops = () =>
+      sections.flatMap((el) => {
+        const n = Number(el.dataset.steps);
+        return Array.from(
+          { length: n },
+          (_, i) => el.offsetTop + (el.offsetHeight / n) * i + 2,
+        );
+      });
+    /* The one that scrolls inside its panel, where screens are small. */
+    const inner = () =>
+      compact.matches && on?.dataset.flow !== undefined
+        ? on.querySelector<HTMLElement>(".panel")
+        : null;
+    const follow = () => {
+      const panel = root.dataset.live === undefined ? null : inner();
+      const y = panel?.scrollTop ?? 0;
+      root.toggleAttribute("data-flowing", y > 8);
+      stage.current?.attach(panel && !sideways.matches ? y : null);
+    };
 
     const sync = () => {
+      // Phones move the page to show the field that is being written.
+      if (on?.contains(document.activeElement?.closest("form") ?? null)) return;
       const mid = window.scrollY + window.innerHeight / 2;
       const el =
         sections.find((s) => mid < s.offsetTop + s.offsetHeight) ??
@@ -80,90 +141,139 @@ export function Experience() {
         next = SERVICES[step].scene;
         setService(step);
       }
-      if (next === "contact" && now.current.sent) next = "sent";
       if (el !== on) {
         on?.removeAttribute("data-on");
         el.dataset.on = "";
         on = el;
+        const panel = inner();
+        if (panel) panel.scrollTop = 0;
       }
-      const flows = compact.matches && el.dataset.flow !== undefined;
-      root.toggleAttribute("data-flowing", flows);
+      want = next;
+      show();
+    };
+    const show = () => {
+      let next = want;
+      if (next === "contact" && now.current.sent) next = "sent";
       if (next !== id) {
         id = next;
-        el.dataset.tone = root.dataset.tone = TONE[next];
+        if (on) on.dataset.tone = TONE[next];
+        root.dataset.tone = TONE[next];
         root.dataset.now = next;
         setScene(next);
         stage.current?.go(next);
       }
-      stage.current?.attach(flows ? window.scrollY - el.offsetTop : null);
+      follow();
+    };
+
+    const step = (by: number) => {
+      const all = stops();
+      const y = window.scrollY + window.innerHeight * 0.4;
+      const at = all.filter((top) => top <= y).length - 1;
+      const to = Math.min(all.length - 1, Math.max(0, at + by));
+      if (to === at) return false;
+      (document.activeElement as HTMLElement | null)?.blur();
+      window.scrollTo({ top: all[to], behavior: "instant" });
+      sync();
+      return true;
     };
     // The keyboard can reach a scene that is not showing: go there.
     const onFocus = (e: FocusEvent) => {
       const el = (e.target as Element).closest<HTMLElement>(
         "section[data-scene]",
       );
-      if (el && el !== on) window.scrollTo({ top: el.offsetTop + 2 });
+      if (!el || el === on) return;
+      window.scrollTo({ top: el.offsetTop + 2, behavior: "instant" });
+      sync();
     };
+    const onBlur = (e: FocusEvent) => {
+      if (on && (e.target as Element).closest("form"))
+        window.scrollTo({ top: on.offsetTop + 2, behavior: "instant" });
+    };
+    const live = root.dataset.live !== undefined;
+    const drop = live ? createDeck({ step, inner }) : undefined;
     sync();
     window.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync);
-    root.addEventListener("focusin", onFocus);
-    syncRef.current = sync;
+    root.addEventListener("scroll", follow, { passive: true, capture: true });
+    if (live) {
+      root.addEventListener("focusin", onFocus);
+      root.addEventListener("focusout", onBlur);
+    }
+    syncRef.current = show;
     return () => {
+      drop?.();
       window.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
+      root.removeEventListener("scroll", follow, { capture: true });
       root.removeEventListener("focusin", onFocus);
+      root.removeEventListener("focusout", onBlur);
     };
-  }, []);
+  }, [plain]);
   const syncRef = useRef<() => void>(() => {});
 
   /* three.js loads apart from the page, so the text never waits for it. */
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".lm");
     if (!root || !canvas.current || !grip.current) return;
-    let cancelled = false;
-    const plain = () => {
-      // No WebGL: the page reads as plain sections.
-      delete root.dataset.live;
-      syncRef.current();
-    };
     if (root.dataset.live === undefined) return;
-    const family = getComputedStyle(root).fontFamily.split(",")[0].trim();
-    Promise.all([
-      import("./stage"),
-      document.fonts
-        .load(`900 expanded 100px ${family}`, "construimos")
-        .catch(() => {}),
-    ])
-      .then(([{ createStage }]) => {
-        if (cancelled || !canvas.current || !grip.current) return;
-        const made = createStage(canvas.current, grip.current, {
-          font: family,
-          still: !window.matchMedia(MOTION_OK).matches,
-          cases: CASES.map((item) => ({ src: item.image, bar: hostOf(item) })),
-          team: { src: "/teamImage.jpeg", focusY: 1 },
-          onTap: (id) => {
-            if (id !== "cases") return false;
-            openCase(CASES[now.current.shot]);
-            return true;
-          },
-        });
-        stage.current = made;
-        made.go((root.dataset.now as SceneId) ?? "hero");
-        syncRef.current();
-        root.dataset.ready = "";
-      })
-      .catch((error) => {
-        console.error(error);
-        if (!cancelled) plain();
-      });
-    return () => {
-      cancelled = true;
-      stage.current?.destroy();
+    let gone = false;
+    let made: Stage | null = null;
+    const clear = () => {
+      gone = true;
+      made?.destroy();
+      made = null;
       stage.current = null;
       delete root.dataset.ready;
     };
-  }, [openCase]);
+    const giveUp = () => {
+      clear();
+      delete root.dataset.live;
+      setPlain(true);
+    };
+    const family = getComputedStyle(root).fontFamily.split(",")[0].trim();
+    const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+
+    const build = async () => {
+      const font = document.fonts
+        .load(`900 expanded 100px ${family}`, "construimos")
+        .catch(() => {});
+      const [{ createStage }] = await Promise.all([
+        import("./stage"),
+        Promise.race([font, wait(3000)]),
+      ]);
+      if (gone || !canvas.current || !grip.current) return;
+      made = createStage(canvas.current, grip.current, {
+        font: family,
+        still: !window.matchMedia(MOTION_OK).matches,
+        cases: CASES.map((item) => ({ src: item.image, bar: hostOf(item) })),
+        team: { src: "/teamImage.jpeg", focusY: 1 },
+        onTap: (id) => {
+          if (id !== "cases") return false;
+          openCase(CASES[now.current.shot]);
+          return true;
+        },
+        room: (id) => roomOf(root, id),
+        // Phones drop it when they run short of memory.
+        onLost: () => (take < 2 ? setTake(take + 1) : giveUp()),
+      });
+      await made.ready;
+      if (gone) return;
+      stage.current = made;
+      made.setCase(now.current.shot);
+      made.go((root.dataset.now as SceneId) ?? "hero");
+      syncRef.current();
+      // The page keeps its own word up until the pieces are really there.
+      await frame();
+      await frame();
+      if (!gone) root.dataset.ready = "";
+    };
+    build().catch((error) => {
+      console.error(error);
+      if (!gone) giveUp();
+    });
+    return clear;
+  }, [openCase, take]);
 
   /* The cases change on their own until the visitor picks one. */
   useEffect(() => {
@@ -177,9 +287,8 @@ export function Experience() {
 
   useEffect(() => {
     now.current.sent = sent;
-    // The form gives way to a short thank you: stay on it where pages scroll.
-    if (sent && window.matchMedia(COMPACT).matches)
-      document.querySelector("#contacto")?.scrollIntoView();
+    // The form gives way to a short thank you, seen from its top.
+    if (sent) document.querySelector("#contacto .panel")?.scrollTo(0, 0);
     syncRef.current();
   }, [sent]);
 
@@ -187,13 +296,15 @@ export function Experience() {
 
   const goToService = (i: number) => {
     const el = document.querySelector<HTMLElement>("#servicios");
-    if (el)
-      scrollTo(el.offsetTop + (el.offsetHeight / SERVICES.length) * i + 2);
+    if (!el) return;
+    if (plain) return setService(i);
+    const top = el.offsetTop + (el.offsetHeight / SERVICES.length) * i + 2;
+    window.scrollTo({ top, behavior: "instant" });
   };
 
   return (
     <>
-      <canvas ref={canvas} className="set" aria-hidden="true" />
+      <canvas key={take} ref={canvas} className="set" aria-hidden="true" />
       <div ref={grip} className="grip" aria-hidden="true" />
 
       <main id="contenido">

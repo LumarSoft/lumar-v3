@@ -1,6 +1,5 @@
 import "./site.css";
 import { archivo } from "@/components/site/fonts";
-import { SiteMotion } from "@/components/site/motion";
 import { Nav } from "@/components/site/nav";
 import { Experience } from "@/components/site/experience";
 import { Tracking } from "@/components/site/tracking";
@@ -14,14 +13,12 @@ export default function Home() {
   return (
     <div className={`lm ${archivo.variable}`} suppressHydrationWarning>
       <script dangerouslySetInnerHTML={{ __html: LIVE_SCRIPT }} />
-      <SiteMotion>
-        <a href="#contenido" className="skip">
-          Saltar al contenido
-        </a>
-        <Nav />
-        <Experience />
-        <Tracking />
-      </SiteMotion>
+      <a href="#contenido" className="skip">
+        Saltar al contenido
+      </a>
+      <Nav />
+      <Experience />
+      <Tracking />
     </div>
   );
 }

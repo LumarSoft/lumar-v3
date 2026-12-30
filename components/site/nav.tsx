@@ -4,11 +4,10 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { NAV } from "@/lib/site-content";
 import { whatsappUrl } from "@/lib/site";
 import { WhatsAppIcon } from "./bits";
-import { useScrollTo } from "./motion";
+import { scrollTo } from "./motion";
 
 export function Nav() {
   const [open, setOpen] = useState(false);
-  const scrollTo = useScrollTo();
 
   useEffect(() => {
     if (!open) return;

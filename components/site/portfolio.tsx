@@ -164,7 +164,7 @@ export function Detail({
         aria-label="Cerrar"
         onClick={onClose}
       />
-      <div className="pdialog-panel" data-lenis-prevent>
+      <div className="pdialog-panel">
         <div className="flex items-center justify-between gap-4">
           <p className="text-[var(--mute)]">{item.category}</p>
           <button

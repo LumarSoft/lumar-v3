@@ -6,7 +6,7 @@ import { faqs } from "@/lib/data/faq";
 import { testimonials } from "@/lib/data/testimonials";
 import { SITE, whatsappUrl } from "@/lib/site";
 import { Arrow, Rise, WhatsAppIcon } from "./bits";
-import { MOTION_OK, useScrollTo } from "./motion";
+import { MOTION_OK, scrollTo } from "./motion";
 import { Scene } from "./scene";
 import { trackEvent } from "./tracking";
 
@@ -199,8 +199,6 @@ export function Contact({
 /* ─── Footer ───────────────────────────────────────────────── */
 
 export function Footer() {
-  const scrollTo = useScrollTo();
-
   return (
     <footer>
       <Scene scene="footer" side="full" className="footer">
