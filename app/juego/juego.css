@@ -1,0 +1,459 @@
+/*
+ * Celebrity game. Shares the landing's type, colors and buttons (site.css).
+ * Photos stay gray while the question is open; the right one gets its color
+ * back, and the room turns orange when the visitor finds it.
+ */
+
+.play {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--room);
+  color: var(--fg);
+  transition: background-color 0.6s;
+}
+
+.play:has(.game[data-state="right"]) {
+  --room: #b5420a;
+  --soft: rgb(244 241 234 / 0.92);
+  --line: rgb(244 241 234 / 0.34);
+  --mark: #f4f1ea;
+}
+
+.play .nav {
+  position: relative;
+}
+
+.play .fine {
+  padding: 0 var(--pad) 1rem;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.play .fine a,
+.play .credits li a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+/* ─── A round ──────────────────────────────────────────────── */
+
+.play .game {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 var(--pad) 0.75rem;
+}
+
+.play .steps {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.play .steps li {
+  flex: 1;
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: var(--line);
+  transition: background-color 0.4s;
+}
+
+.play .steps li[data-now="true"] {
+  background: var(--soft);
+}
+
+.play .steps li[data-hit="true"] {
+  background: var(--mark);
+}
+
+/* A miss is hollow, so it never depends on color alone. */
+.play .steps li[data-hit="false"] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--soft);
+}
+
+.play .game h2 {
+  max-width: none;
+  padding: clamp(0.9rem, 2.4svh, 2rem) 0 clamp(0.7rem, 2svh, 1.5rem);
+  letter-spacing: 0;
+  outline: none;
+}
+
+.play .game .lead {
+  display: block;
+  font-size: clamp(1.35rem, 2.3vw, 2.6rem);
+  font-weight: 400;
+  font-stretch: 100%;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.play .big-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 0.26em;
+  font-size: min(calc((100vw - 2 * var(--pad)) / var(--one)), 16svh, 10.5rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  animation: play-rise 0.8s var(--ease) backwards;
+}
+
+@keyframes play-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}
+
+.play .panes {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: clamp(0.4rem, 0.8vw, 0.9rem);
+  min-height: 12rem;
+  transition: grid-template-columns 0.75s var(--ease);
+}
+
+.play .panes[data-open="0"] {
+  grid-template-columns: 1.7fr 1fr 1fr;
+}
+
+.play .panes[data-open="1"] {
+  grid-template-columns: 1fr 1.7fr 1fr;
+}
+
+.play .panes[data-open="2"] {
+  grid-template-columns: 1fr 1fr 1.7fr;
+}
+
+.play .pane {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: rgb(244 241 234 / 0.07);
+  text-align: left;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.play button.pane:not(:disabled) {
+  cursor: pointer;
+}
+
+.play .pane img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 28%;
+  filter: grayscale(1) contrast(1.08);
+  clip-path: inset(100% 0 0 0);
+  pointer-events: none;
+  transition:
+    clip-path 0.8s var(--ease),
+    filter 0.6s,
+    opacity 0.5s,
+    scale 0.9s var(--ease);
+}
+
+.play .panes[data-ready="true"] img {
+  clip-path: inset(0);
+}
+
+.play .panes .pane:nth-child(2) img {
+  transition-delay: 0.07s, 0s, 0s, 0s;
+}
+
+.play .panes .pane:nth-child(3) img {
+  transition-delay: 0.14s, 0s, 0s, 0s;
+}
+
+@media (hover: hover) {
+  .play .pane:not(:disabled):hover img {
+    filter: none;
+    scale: 1.035;
+  }
+}
+
+.play .pane:not(:disabled):active img {
+  scale: 0.985;
+}
+
+.play .panes[data-open] .pane img {
+  opacity: 0.45;
+}
+
+.play .panes[data-open] .pane[data-answer="true"] img {
+  filter: none;
+  opacity: 1;
+}
+
+/* The photo the visitor went for, when it was not the one. */
+.play .pane[data-picked="true"]:not([data-answer="true"]) {
+  box-shadow: 0 0 0 2px var(--fg);
+}
+
+.play .tag {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 0.2rem;
+  padding: 3rem clamp(0.55rem, 1vw, 1.1rem) clamp(0.55rem, 1vw, 1rem);
+  background: linear-gradient(transparent, rgb(11 11 12 / 0.86) 62%);
+  color: var(--bone);
+  line-height: 1.15;
+  animation: play-tag 0.5s 0.2s backwards;
+}
+
+@keyframes play-tag {
+  from {
+    opacity: 0;
+  }
+}
+
+.play .tag b {
+  font-size: clamp(0.875rem, 1.25vw, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+
+.play .tag small {
+  font-size: 0.75rem;
+  color: rgb(244 241 234 / 0.8);
+}
+
+.play .tag i {
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.play .under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 5rem;
+  padding-top: 0.75rem;
+}
+
+.play .under p {
+  max-width: 30ch;
+  font-size: clamp(1.0625rem, 1.4vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* ─── The result ───────────────────────────────────────────── */
+
+.play .end {
+  gap: clamp(2rem, 5svh, 4rem);
+  padding-top: clamp(0.5rem, 3svh, 2rem);
+  padding-bottom: 2.5rem;
+}
+
+.play .score h1 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  font-size: clamp(2rem, 5vw, 5.5rem);
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  animation: play-rise 0.9s var(--ease) backwards;
+}
+
+.play .score strong {
+  color: var(--orange);
+  font-size: clamp(8.5rem, 21vw, 21rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+}
+
+.play .score p {
+  margin-top: clamp(1rem, 3svh, 2rem);
+  font-size: clamp(1.35rem, 2vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.play .score p.quiet {
+  margin-top: 0.35rem;
+  color: var(--soft);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.play .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.play .btn-line {
+  background: none;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1.5px var(--soft);
+}
+
+.play .recap {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: clamp(0.4rem, 0.8vw, 0.9rem);
+}
+
+.play .recap li {
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.play .recap img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 0.45rem;
+  border-radius: 0.35rem;
+  object-fit: cover;
+}
+
+.play .recap [data-hit="false"] {
+  color: var(--soft);
+}
+
+.play .recap [data-hit="false"] img {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.play .pitch {
+  padding-top: clamp(1.5rem, 4svh, 2.5rem);
+  border-top: 1px solid var(--line);
+}
+
+.play .pitch h2 {
+  max-width: 18ch;
+}
+
+.play .pitch p {
+  max-width: 38ch;
+  margin: 0.9rem 0 1.5rem;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+/* ─── Photo credits ────────────────────────────────────────── */
+
+.play .credits {
+  padding: 1.5rem var(--pad) 3rem;
+}
+
+.play .credits h1 {
+  max-width: 15ch;
+  font-size: var(--display);
+  font-weight: 800;
+  font-stretch: 108%;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.play .credits > p {
+  max-width: 46ch;
+  margin-top: 1rem;
+  color: var(--soft);
+}
+
+.play .credits ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1.1rem 2rem;
+  margin: 2.5rem 0;
+  font-size: 1rem;
+}
+
+.play .credits li > a {
+  display: block;
+  font-weight: 700;
+}
+
+.play .credits li > span {
+  color: var(--soft);
+}
+
+/* ─── Small screens ────────────────────────────────────────── */
+
+@media (max-width: 899px) and (orientation: portrait) {
+  .play .big-name {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    font-size: min(calc((100vw - 2 * var(--pad)) / var(--two)), 8.2svh, 17.5vw);
+  }
+
+  .play .under .btn {
+    padding: 0 1.4rem;
+  }
+
+  .play .recap {
+    grid-template-columns: repeat(5, 1fr);
+    row-gap: 1rem;
+  }
+
+  .play .recap li {
+    font-size: 0.75rem;
+  }
+
+  .play .actions .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* A phone on its side: the name and the photos share the height. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .play .nav {
+    padding-block: 0.5rem;
+  }
+
+  .play .game h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.5rem 0;
+  }
+
+  .play .big-name {
+    font-size: min(calc((78vw - 2 * var(--pad)) / var(--one)), 3rem);
+  }
+
+  .play .under {
+    min-height: 4rem;
+    padding-top: 0.5rem;
+  }
+
+  .play .under .btn {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play,
+  .play *:not(.btn) {
+    animation: none !important;
+    transition: none !important;
+  }
+}
