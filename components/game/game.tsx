@@ -50,15 +50,15 @@ export function Game() {
   const [picks, setPicks] = useState<string[]>([]);
   const [loaded, setLoaded] = useState<Round | null>(null);
   const [record, setRecord] = useState(0);
-  const seen = useRef(new Set<string>());
+  const asked = useRef(new Map<string, number>());
   const next = useRef<HTMLButtonElement>(null);
   const question = useRef<HTMLHeadingElement>(null);
 
   const start = useCallback(() => {
-    const dealt = deal(seen.current);
-    // Everyone has been asked: the next game starts from a full deck.
-    if (dealt.some((r) => seen.current.has(r.answer.id))) seen.current.clear();
-    dealt.forEach((r) => seen.current.add(r.answer.id));
+    const dealt = deal(asked.current);
+    dealt.forEach(({ answer }) =>
+      asked.current.set(answer.id, (asked.current.get(answer.id) ?? 0) + 1),
+    );
     setRounds(dealt);
     setPicks([]);
     setTurn(0);
