@@ -277,7 +277,9 @@ export function Game() {
           {pick === undefined && "Tocá la foto correcta."}
           {right &&
             (streak > 1 ? `¡Esa es! Van ${streak} seguidas.` : "¡Esa es!")}
-          {picked && !right && `Esa foto es de ${picked.name}.`}
+          {picked &&
+            !right &&
+            `Esa foto es de ${picked.name.replace(/\.$/, "")}.`}
         </p>
         {pick !== undefined && (
           <button ref={next} type="button" className="btn" onClick={advance}>
